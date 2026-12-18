@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/assets/omnitrace-preview.svg" alt="OMNITRACE dark intelligence workspace preview" width="100%" />
+  <img src="docs/assets/omnitrace-preview.png" alt="OMNITRACE v0.7.1 overview workspace screenshot" width="100%" />
   <br />
   <h1>OMNITRACE</h1>
   <p><strong>Open-Source Intelligence & Cyber Investigation Workspace</strong></p>
@@ -406,7 +406,7 @@ OMNITRACE/
 │   ├── styles.css                # Dark Matrix-inspired theme
 │   └── app.js                    # Navigation and browser-side tools
 ├── docs/assets/
-│   └── omnitrace-preview.svg     # README interface illustration
+│   └── omnitrace-preview.png     # README interface screenshot
 ├── .github/
 │   ├── workflows/tests.yml       # CI matrix
 │   └── dependabot.yml            # Dependency updates
