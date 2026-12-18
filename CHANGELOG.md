@@ -2,6 +2,20 @@
 
 Notable changes to OMNITRACE are documented here.
 
+## Unreleased
+
+### Fixed
+
+- URL classification now preserves explicit port `0` instead of replacing it with the scheme default.
+- `/api/intel/domain` joins split DNS TXT strings instead of returning quoted fragments.
+- SPF/DMARC detection ignores lookalike tags such as `v=spf10` or `v=dmarc10`, and out-of-range DMARC `pct` values are reported as `null`.
+- Email validation rejects local parts with leading/trailing dots in both the analyzer and the indicator classifier.
+- Domain validation accepts punycode TLDs (`xn--…`).
+- Indicator duplicate detection uses Unicode-aware casefolding, so Unicode values differing only by case are deduplicated consistently.
+- Watchlist case filter no longer gets stuck after its selected case is deleted; the list re-renders and refreshes when cases change.
+- Analyst Lab timestamp converter rejects empty or non-integer input instead of treating it as `0`.
+- UI wording aligned with "Investigation workspace" in both languages and static fallback text updated for the extended indicator types.
+
 ## 0.7.0 - Case workspace, reports and passive enrichment
 
 ### Added

@@ -41,7 +41,10 @@ class BatchRequest(BaseModel):
             raise ValueError("Each indicator must be 2048 characters or fewer.")
         return cleaned
 
-DOMAIN_RE = re.compile(r"^(?=.{1,253}$)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$")
+DOMAIN_RE = re.compile(
+    r"^(?=.{1,253}$)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+"
+    r"(?:[a-zA-Z]{2,63}|xn--[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,57}[a-zA-Z0-9])?)$"
+)
 EMAIL_RE = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9.-]{1,253}$")
 ASN_RE = re.compile(r"^AS(\d{1,10})$", re.IGNORECASE)
 CVE_RE = re.compile(r"^CVE-\d{4}-\d{4,}$", re.IGNORECASE)
@@ -54,6 +57,10 @@ def validate_domain(value: str) -> str:
     if not DOMAIN_RE.fullmatch(domain) or ".." in domain:
         raise ValueError("Enter a valid domain name, e.g. example.org.")
     return domain
+
+
+def _valid_email_local(local: str) -> bool:
+    return bool(local) and not local.startswith(".") and not local.endswith(".") and ".." not in local
 
 
 def classify_indicator(value: str) -> dict:
@@ -101,7 +108,7 @@ def classify_indicator(value: str) -> dict:
                 "note": "Length-based classification only; hashes are not reputation-checked."}
     if EMAIL_RE.fullmatch(raw) and ".." not in raw:
         local, domain = raw.rsplit("@", 1)
-        if DOMAIN_RE.fullmatch(domain) and not domain.startswith("-"):
+        if _valid_email_local(local) and DOMAIN_RE.fullmatch(domain) and not domain.startswith("-"):
             return {"indicator": raw, "type": "email", "normalized_domain": domain.lower(),
                     "note": "Syntax only; mailbox existence and ownership are not verified."}
     if "://" in raw:
@@ -112,9 +119,10 @@ def classify_indicator(value: str) -> dict:
             except ValueError:
                 return {"indicator": raw, "type": "unknown", "error": "Invalid URL host."}
             try:
-                port = parsed.port or (443 if parsed.scheme.lower() == "https" else 80)
+                parsed_port = parsed.port
             except ValueError:
                 return {"indicator": raw, "type": "unknown", "error": "URL port is invalid."}
+            port = parsed_port if parsed_port is not None else (443 if parsed.scheme.lower() == "https" else 80)
             return {"indicator": raw, "type": "url", "scheme": parsed.scheme.lower(), "host": host,
                     "port": port,
                     "path_present": bool(parsed.path and parsed.path != "/"),
@@ -127,7 +135,7 @@ def classify_indicator(value: str) -> dict:
                 "rdap_url": f"https://rdap.org/domain/{domain}",
                 "certificate_search_url": f"https://crt.sh/?q=%25.{domain}"}
     except ValueError:
-        return {"indicator": raw, "type": "unknown", "error": "Not recognized as an IP, domain, email, HTTP(S) URL, or common hash."}
+        return {"indicator": raw, "type": "unknown", "error": "Not recognized as an IP, CIDR, ASN, MAC, CVE, domain, email, HTTP(S) URL, or common hash."}
 
 
 def _is_ip(value: str) -> bool:
@@ -274,6 +282,16 @@ def inspect_ip(payload: IndicatorRequest):
     return result
 
 
+def _txt_value(answer) -> str:
+    strings = getattr(answer, "strings", None)
+    if strings:
+        return "".join(
+            part.decode("utf-8", errors="replace") if isinstance(part, bytes) else str(part)
+            for part in strings
+        )
+    return str(answer).strip('"')
+
+
 @router.post("/domain")
 def inspect_domain(payload: IndicatorRequest):
     try:
@@ -285,7 +303,12 @@ def inspect_domain(payload: IndicatorRequest):
     for kind in records:
         try:
             answers = dns.resolver.resolve(domain, kind, lifetime=2.0, raise_on_no_answer=False)
-            records[kind] = [str(answer).strip('"') for answer in answers] if answers.rrset else []
+            if not answers.rrset:
+                records[kind] = []
+            elif kind == "TXT":
+                records[kind] = [_txt_value(answer) for answer in answers]
+            else:
+                records[kind] = [str(answer).strip('"') for answer in answers]
         except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
             records[kind] = []
         except (dns.resolver.NoNameservers, dns.resolver.LifetimeTimeout, dns.exception.DNSException) as exc:
@@ -302,6 +325,8 @@ def inspect_email(payload: IndicatorRequest):
     if not EMAIL_RE.fullmatch(value) or ".." in value:
         raise HTTPException(status_code=422, detail="Enter an email address in a valid format.")
     local, domain_raw = value.rsplit("@", 1)
+    if not _valid_email_local(local):
+        raise HTTPException(status_code=422, detail="Enter an email address in a valid format.")
     try:
         domain = validate_domain(domain_raw)
     except ValueError as exc:
@@ -322,14 +347,14 @@ def inspect_email(payload: IndicatorRequest):
             "note": "This checks syntax and public mail-routing records only. It does not verify a mailbox, owner, or account."}
 
 
-def _txt_value(answer) -> str:
-    strings = getattr(answer, "strings", None)
-    if strings:
-        return "".join(
-            part.decode("utf-8", errors="replace") if isinstance(part, bytes) else str(part)
-            for part in strings
-        )
-    return str(answer).strip('"')
+def _starts_with_tag(record: str, tag: str, extra_delimiters: str = "") -> bool:
+    lowered = record.lower()
+    if not lowered.startswith(tag):
+        return False
+    if len(lowered) == len(tag):
+        return True
+    next_char = lowered[len(tag)]
+    return next_char.isspace() or next_char in extra_delimiters
 
 
 @router.post("/mail-auth")
@@ -352,9 +377,12 @@ def inspect_mail_auth(payload: IndicatorRequest):
             return []
 
     txt_records = query_txt(domain, "spf")
-    spf_records = [record.strip() for record in txt_records if record.strip().lower().startswith("v=spf1")]
+    spf_records = [record.strip() for record in txt_records if _starts_with_tag(record.strip(), "v=spf1")]
     dmarc_txt = query_txt(f"_dmarc.{domain}", "dmarc")
-    dmarc_records = [record.strip() for record in dmarc_txt if record.strip().lower().startswith("v=dmarc1")]
+    dmarc_records = [
+        record.strip() for record in dmarc_txt
+        if _starts_with_tag(record.strip(), "v=dmarc1", ";")
+    ]
 
     spf: dict = {"present": bool(spf_records), "records": spf_records, "all_qualifier": None}
     if spf_records:
@@ -380,7 +408,11 @@ def inspect_mail_auth(payload: IndicatorRequest):
         ):
             match = re.search(pattern, record, re.IGNORECASE)
             if match:
-                dmarc[key] = int(match.group(1)) if key == "pct" else match.group(1).lower()
+                if key == "pct":
+                    pct = int(match.group(1))
+                    dmarc[key] = pct if 0 <= pct <= 100 else None
+                else:
+                    dmarc[key] = match.group(1).lower()
     return {
         "domain": domain, "spf": spf, "dmarc": dmarc, "lookup_errors": lookup_errors,
         "note": "SPF and DMARC are self-published DNS TXT policies. Their presence or absence does not by itself prove sender legitimacy, domain ownership, or security."

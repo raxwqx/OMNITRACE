@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from backend.app.db import SessionLocal
 from backend.app.models.db_models import Case, Indicator
@@ -47,6 +47,27 @@ def serialize_indicator(row: Indicator, case_title: str | None = None) -> dict:
     }
 
 
+def _find_duplicate(
+    session,
+    value: str,
+    case_id: int | None,
+    exclude_id: int | None = None,
+) -> Indicator | None:
+    """Find a case-insensitive duplicate using Unicode-aware casefolding."""
+    query = select(Indicator)
+    if case_id is None:
+        query = query.where(Indicator.case_id.is_(None))
+    else:
+        query = query.where(Indicator.case_id == case_id)
+    if exclude_id is not None:
+        query = query.where(Indicator.id != exclude_id)
+    target = value.casefold()
+    for row in session.scalars(query):
+        if row.value.casefold() == target:
+            return row
+    return None
+
+
 def create_indicator(value: str, note: str = "", case_id: int | None = None) -> dict:
     """Classify and persist an indicator, returning duplicates instead of failing."""
     from backend.app.api.intel import classify_indicator
@@ -66,12 +87,7 @@ def create_indicator(value: str, note: str = "", case_id: int | None = None) -> 
                 raise ValueError("Case not found.")
             case_title = case.title
 
-        query = select(Indicator).where(func.lower(Indicator.value) == value.casefold())
-        if case_id is None:
-            query = query.where(Indicator.case_id.is_(None))
-        else:
-            query = query.where(Indicator.case_id == case_id)
-        existing = session.scalars(query).first()
+        existing = _find_duplicate(session, value, case_id)
         if existing is not None:
             return {**serialize_indicator(existing, case_title), "duplicate": True}
 
@@ -125,15 +141,7 @@ def update_indicator(indicator_id: int, changes: dict) -> dict | None:
                 if case is None:
                     raise ValueError("Case not found.")
                 case_title = case.title
-            duplicate_query = select(Indicator).where(
-                func.lower(Indicator.value) == row.value.casefold(),
-                Indicator.id != row.id,
-            )
-            if target_case_id is None:
-                duplicate_query = duplicate_query.where(Indicator.case_id.is_(None))
-            else:
-                duplicate_query = duplicate_query.where(Indicator.case_id == target_case_id)
-            if session.scalars(duplicate_query).first() is not None:
+            if _find_duplicate(session, row.value, target_case_id, exclude_id=row.id) is not None:
                 raise IndicatorConflictError("This indicator already exists in the target case.")
             row.case_id = target_case_id
         elif row.case_id is not None:
