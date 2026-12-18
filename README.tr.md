@@ -5,7 +5,7 @@
   <p><strong>Açık Kaynak İstihbarat ve Siber İnceleme Çalışma Alanı</strong></p>
   <p>Herkese açık sinyalleri takip et. İpuçlarını düzenle. Bağlamı koru. Sonuçları kanıta dayandır.</p>
   <p>
-    <a href="https://github.com/raxwqx/OMNITRACE"><img src="https://img.shields.io/badge/version-0.7.0-9cffb5?style=for-the-badge&labelColor=101713" alt="Sürüm 0.7.0" /></a>
+    <a href="https://github.com/raxwqx/OMNITRACE"><img src="https://img.shields.io/badge/version-0.7.1-9cffb5?style=for-the-badge&labelColor=101713" alt="Sürüm 0.7.1" /></a>
     <img src="https://img.shields.io/badge/Python-3.11%2B-9bdcff?style=for-the-badge&logo=python&logoColor=white&labelColor=101713" alt="Python 3.11 veya üzeri" />
     <img src="https://img.shields.io/badge/FastAPI-API-9cffb5?style=for-the-badge&logo=fastapi&logoColor=white&labelColor=101713" alt="FastAPI" />
     <img src="https://img.shields.io/badge/Aray%C3%BCz-T%C3%BCrk%C3%A7e%20%2F%20English-c5a6ff?style=for-the-badge&labelColor=101713" alt="Türkçe ve İngilizce arayüz" />
@@ -24,7 +24,7 @@
 
 OMNITRACE, **yetkilendirilmiş ve açık kaynaklı OSINT araştırmaları** için modüler bir başlangıç çalışma alanıdır. Kimlik ipuçlarını, IP ve alan adı bağlamını, gösterge incelemesini, analist araçlarını ve araştırma notlarını tek ve iki dilli bir arayüzde bir araya getirir. Amaç insanları sihirli biçimde tanımlamak değil; ipuçlarını yapılandırmak, bağlamı kaydetmek ve belirsizliği görünür tutmaktır.
 
-**Güncel sürüm:** `v0.7.0` · **Platform:** yerel çalışan web uygulaması · **Backend:** FastAPI · **Veritabanı:** varsayılan SQLite, PostgreSQL desteklenir
+**Güncel sürüm:** `v0.7.1` · **Platform:** yerel çalışan web uygulaması · **Backend:** FastAPI · **Veritabanı:** varsayılan SQLite, PostgreSQL desteklenir
 
 ---
 
@@ -82,7 +82,17 @@ OSINT çalışması tarayıcı sekmelerine, terminal komutlarına, metin dosyala
 | **Çalışma alanı ayarları** | Matrix yeşili, siber mavi, sinyal moru veya amber vurgular; kompakt yerleşim ve hareket tercihi. | Tercihler yalnızca mevcut tarayıcıda saklanır. |
 | **Dışa aktarma** | Kimlik sonuçları JSON/CSV, kopyalanan aday URL'ler, JSON/Markdown dosya raporları, zaman damgalı hızlı raporlar ve gösterge listesi dışa aktarma. | Dışa aktarılan ipuçları doğrulanmamış durumunu korur. |
 
-### v0.7.0 yenilikleri
+### v0.7.1 yenilikleri
+
+- **URL ayrıştırma:** açıkça girilen `0` portu artık şema varsayılanıyla değiştirilmiyor.
+- **DNS TXT kayıtları:** bölünmüş TXT dizeleri Domain & DNS sonuçlarında tek değer olarak birleştiriliyor.
+- **SPF/DMARC ayrıştırma:** `v=spf10` veya `v=dmarc10` gibi benzer etiketler yok sayılıyor; 0–100 dışı DMARC `pct` değerleri `null` dönüyor.
+- **Girdi doğrulama:** başında/sonunda nokta olan e-posta local part'ları reddediliyor; punycode TLD'ler (`xn--…`) kabul ediliyor.
+- **Gösterge tekilleştirme:** hem oluşturma hem dosya taşıma çakışma kontrolünde Unicode uyumlu `casefold` kullanılıyor.
+- **İzleme listesi arayüzü:** seçili dosya filtresi düzgün sıfırlanıyor ve dosya yeniden adlandırılınca/silinince liste tazeleniyor.
+- **Analist Laboratuvarı:** zaman damgası dönüştürücüsü boş veya tam sayı olmayan girdiyi artık `0` olarak yorumlamıyor.
+
+### v0.7.0 öne çıkanlar
 
 - **Dosya çalışma alanı:** dosya ayrıntı uç noktaları bağlı göstergeleri ve özet sayılarını döndürür; dosyalar düzenlenebilir ve silinebilir. Bir dosya silindiğinde bağlı göstergeler izleme listesinde korunur ve SQLite/PostgreSQL uyumlu biçimde dosya bağlantısı kaldırılır.
 - **Dosya raporları:** her dosya için JSON veya Markdown raporu indirin. Raporlar kapsam notlarını, bağlı göstergeleri, tür özetini, oluşturma zamanını ve açık sınırlamaları birleştirir.
@@ -96,6 +106,7 @@ OSINT çalışması tarayıcı sekmelerine, terminal komutlarına, metin dosyala
 
 | Etiket | Öne çıkanlar |
 |---|---|
+| [`v0.7.1`](https://github.com/raxwqx/OMNITRACE/releases/tag/v0.7.1) | URL port `0`, bölünmüş TXT ve SPF/DMARC ayrıştırma düzeltmeleri, sıkı e-posta/punycode doğrulaması, Unicode uyumlu gösterge tekilleştirme, izleme listesi filtre tazeleme ve zaman damgası girdi düzeltmeleri. |
 | [`v0.7.0`](https://github.com/raxwqx/OMNITRACE/releases/tag/v0.7.0) | Dosya çalışma alanı, düzenleme/silme ve JSON/Markdown raporları, alan adı RDAP, SPF/DMARC kontrolleri, CIDR/ASN/MAC/CVE göstergeleri, izleme listesinde arama/filtre/satır içi not düzenleme. |
 | [`v0.6.0`](https://github.com/raxwqx/OMNITRACE/releases/tag/v0.6.0) | Gösterge İzleme Listesi, dosya filtresi ve JSON/CSV dışa aktarma, gösterge doğrulama düzeltmeleri, CI ve güvenlik sağlamlaştırması. |
 
@@ -460,6 +471,6 @@ Issue'lar, dikkatli hata bildirimleri, dokümantasyon iyileştirmeleri ve kapsam
 
 <div align="center">
   <strong>OMNITRACE</strong><br />
-  <sub>Sorumlu açık kaynak araştırması için tasarlandı · v0.7.0</sub><br />
+  <sub>Sorumlu açık kaynak araştırması için tasarlandı · v0.7.1</sub><br />
   <sub>TR / EN · Yerel öncelikli · Kanıt bilinci</sub>
 </div>

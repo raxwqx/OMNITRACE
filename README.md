@@ -5,7 +5,7 @@
   <p><strong>Open-Source Intelligence & Cyber Investigation Workspace</strong></p>
   <p>Follow public signals. Organize leads. Preserve context. Keep conclusions evidence-led.</p>
   <p>
-    <a href="https://github.com/raxwqx/OMNITRACE"><img src="https://img.shields.io/badge/version-0.7.0-9cffb5?style=for-the-badge&labelColor=101713" alt="Version 0.7.0" /></a>
+    <a href="https://github.com/raxwqx/OMNITRACE"><img src="https://img.shields.io/badge/version-0.7.1-9cffb5?style=for-the-badge&labelColor=101713" alt="Version 0.7.1" /></a>
     <img src="https://img.shields.io/badge/Python-3.11%2B-9bdcff?style=for-the-badge&logo=python&logoColor=white&labelColor=101713" alt="Python 3.11 or newer" />
     <img src="https://img.shields.io/badge/FastAPI-API-9cffb5?style=for-the-badge&logo=fastapi&logoColor=white&labelColor=101713" alt="FastAPI" />
     <img src="https://img.shields.io/badge/UI-Turkish%20%2F%20English-c5a6ff?style=for-the-badge&labelColor=101713" alt="Turkish and English UI" />
@@ -25,7 +25,7 @@
 
 OMNITRACE is a modular starter workspace for **authorized, public-source OSINT research**. It brings identity leads, IP and domain context, indicator triage, analyst utilities, and investigation notes into one bilingual interface. The goal is not to magically identify people; it is to help analysts structure leads, record context, and keep uncertainty visible.
 
-**Current release:** `v0.7.0` · **Platform:** local-first web application · **Backend:** FastAPI · **Database:** SQLite by default, PostgreSQL supported
+**Current release:** `v0.7.1` · **Platform:** local-first web application · **Backend:** FastAPI · **Database:** SQLite by default, PostgreSQL supported
 
 ---
 
@@ -101,7 +101,17 @@ OSINT work can get scattered across browser tabs, terminal commands, text files,
 
 </details>
 
-### What's new in v0.7.0
+### What's new in v0.7.1
+
+- **URL parsing:** an explicitly supplied port `0` is preserved instead of being replaced by the scheme default.
+- **DNS TXT records:** split TXT strings are joined into a single value in Domain & DNS results.
+- **SPF/DMARC parsing:** lookalike tags such as `v=spf10` or `v=dmarc10` are ignored, and out-of-range DMARC `pct` values return `null`.
+- **Input validation:** email local parts with leading/trailing dots are rejected; punycode TLDs (`xn--…`) are accepted.
+- **Indicator deduplication:** duplicate checks use Unicode-aware casefolding in both creation and case-move conflict checks.
+- **Watchlist UI:** the selected case filter resets cleanly and the list refreshes after a case is renamed or deleted.
+- **Analyst Lab:** the timestamp converter rejects empty or non-integer input instead of interpreting it as `0`.
+
+### v0.7.0 highlights
 
 - **Case workspace:** case detail endpoints return linked indicators and summary counts; cases can be edited and deleted. Deleting a case keeps linked indicators in the watchlist and detaches them portably across SQLite and PostgreSQL.
 - **Case reports:** download JSON or Markdown reports per case. Reports combine scope notes, linked indicators, type summaries, generation time, and explicit limitations.
@@ -115,6 +125,7 @@ OSINT work can get scattered across browser tabs, terminal commands, text files,
 
 | Tag | Highlights |
 |---|---|
+| [`v0.7.1`](https://github.com/raxwqx/OMNITRACE/releases/tag/v0.7.1) | URL port `0`, split TXT and SPF/DMARC parsing fixes, stricter email/punycode validation, Unicode-aware indicator deduplication, watchlist filter refresh and timestamp input fixes. |
 | [`v0.7.0`](https://github.com/raxwqx/OMNITRACE/releases/tag/v0.7.0) | Case workspace, edit/delete and JSON/Markdown reports, domain RDAP, SPF/DMARC checks, CIDR/ASN/MAC/CVE indicators, watchlist search/filter/inline note editing. |
 | [`v0.6.0`](https://github.com/raxwqx/OMNITRACE/releases/tag/v0.6.0) | Indicator Watchlist, case filtering and JSON/CSV export, identifier validation fixes, CI and security hardening. |
 
@@ -462,6 +473,6 @@ Released under the [MIT License](LICENSE).
 
 <div align="center">
   <strong>OMNITRACE</strong><br />
-  <sub>Built for responsible public-source research · v0.7.0</sub><br />
+  <sub>Built for responsible public-source research · v0.7.1</sub><br />
   <sub>TR / EN · Local-first · Evidence-aware</sub>
 </div>

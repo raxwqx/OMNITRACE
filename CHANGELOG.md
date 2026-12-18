@@ -2,7 +2,7 @@
 
 Notable changes to OMNITRACE are documented here.
 
-## Unreleased
+## 0.7.1 - Input validation, DNS and UI fixes
 
 ### Fixed
 
@@ -15,6 +15,11 @@ Notable changes to OMNITRACE are documented here.
 - Watchlist case filter no longer gets stuck after its selected case is deleted; the list re-renders and refreshes when cases change.
 - Analyst Lab timestamp converter rejects empty or non-integer input instead of treating it as `0`.
 - UI wording aligned with "Investigation workspace" in both languages and static fallback text updated for the extended indicator types.
+
+### Changed
+
+- Bumped application, package, frontend asset, documentation, and preview
+  versions to `0.7.1`.
 
 ## 0.7.0 - Case workspace, reports and passive enrichment
 
