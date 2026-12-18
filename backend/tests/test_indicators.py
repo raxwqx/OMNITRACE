@@ -132,3 +132,13 @@ def test_indicator_patch_note_and_case_move_with_conflict():
     assert client.patch(f"/api/indicators/{indicator_id}", json={"case_id": 999999}).status_code == 422
     assert client.patch(f"/api/indicators/{indicator_id}", json={}).status_code == 422
     assert client.patch("/api/indicators/999999", json={"note": "x"}).status_code == 404
+
+
+def test_indicator_duplicate_detection_is_unicode_case_insensitive():
+    first = client.post("/api/indicators", json={"value": "https://example.org/Ä"})
+    assert first.status_code == 201
+    assert first.json()["indicator_type"] == "url"
+    second = client.post("/api/indicators", json={"value": "https://example.org/ä"})
+    assert second.status_code == 201
+    assert second.json()["duplicate"] is True
+    assert second.json()["id"] == first.json()["id"]

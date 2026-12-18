@@ -105,7 +105,7 @@ const translations = {
     platformCatalog: "PLATFORM CATALOG", candidateSources: "Candidate profile sources", investigationCases: "INVESTIGATION CASES",
     savedLocalDatabase: "Saved in local database", verifiedIdentities: "VERIFIED IDENTITIES", noIdentityClaims: "No identity claims are inferred",
     availableModules: "AVAILABLE MODULES", researchTools: "Research tools", identityModuleDescription: "Generate candidate public profile links across supported platforms.",
-    openModule: "Open module ↗", caseNotebook: "Investigation notebook", caseModuleDescription: "Create cases and keep scope and research notes together.",
+    openModule: "Open module ↗", caseNotebook: "Investigation workspace", caseModuleDescription: "Create cases and keep scope and research notes together.",
     threatIntel: "Threat intelligence", threatModuleDescription: "IOC enrichment connectors are planned for a future release.", roadmap: "ROADMAP",
     identityEyebrow: "IDENTITY INTELLIGENCE / 01", publicProfileDiscovery: "Public profile discovery",
     identityIntro: "Generate a structured list of possible profile URLs. Results are leads, not proof of identity or account existence.",
@@ -170,7 +170,7 @@ const translations = {
     platformCatalog: "PLATFORM KATALOĞU", candidateSources: "Olası profil kaynakları", investigationCases: "ARAŞTIRMA DOSYALARI",
     savedLocalDatabase: "Yerel veritabanına kaydedildi", verifiedIdentities: "DOĞRULANMIŞ KİMLİKLER", noIdentityClaims: "Kimlik hakkında çıkarım yapılmaz",
     availableModules: "KULLANILABİLİR MODÜLLER", researchTools: "Araştırma araçları", identityModuleDescription: "Desteklenen platformlarda olası herkese açık profil bağlantıları oluşturur.",
-    openModule: "Modülü aç ↗", caseNotebook: "Araştırma defteri", caseModuleDescription: "Dosyalar oluşturun; kapsamı ve araştırma notlarını birlikte tutun.",
+    openModule: "Modülü aç ↗", caseNotebook: "Araştırma çalışma alanı", caseModuleDescription: "Dosyalar oluşturun; kapsamı ve araştırma notlarını birlikte tutun.",
     threatIntel: "Tehdit istihbaratı", threatModuleDescription: "IOC zenginleştirme bağlantıları gelecek sürümler için planlanıyor.", roadmap: "YOL HARİTASI",
     identityEyebrow: "KİMLİK İSTİHBARATI / 01", publicProfileDiscovery: "Herkese açık profil keşfi",
     identityIntro: "Olası profil URL'lerinin düzenli bir listesini oluşturun. Sonuçlar yalnızca araştırma ipucudur; kimliği veya hesabın varlığını kanıtlamaz.",
@@ -451,6 +451,7 @@ $('#case-form').addEventListener('submit', async (event) => {
     toast(t(wasEditing ? 'caseUpdated' : 'caseSaved'));
     await loadCases();
     loadIndicatorCases();
+    if (!$('#view-watchlist').classList.contains('hidden')) loadWatchlist();
   } catch (error) {
     toast(t(wasEditing ? 'caseUpdateFailed' : 'caseSaveFailed', { error: error.message }));
   }
@@ -523,6 +524,7 @@ async function deleteCase(caseId) {
     toast(t('caseDeleted'));
     await loadCases();
     loadIndicatorCases();
+    if (!$('#view-watchlist').classList.contains('hidden')) loadWatchlist();
   } catch (error) {
     toast(t('caseDeleteFailed', { error: error.message }));
   }
@@ -662,7 +664,14 @@ function setupAnalystLab() {
   $('#lab-base64-run')?.addEventListener('click',()=>{ try { const v=labValue('lab-base64-input'); const out=labValue('lab-base64-mode')==='encode'?btoa(unescape(encodeURIComponent(v))):decodeURIComponent(escape(atob(v.trim()))); labSet('lab-base64-output',out); } catch (_) { labSet('lab-base64-output',t('invalidInput')); } });
   $('#lab-url-run')?.addEventListener('click',()=>{ try { const v=labValue('lab-url-input'); labSet('lab-url-output',labValue('lab-url-mode')==='encode'?encodeURIComponent(v):decodeURIComponent(v)); } catch (_) { labSet('lab-url-output',t('invalidInput')); } });
   $('#lab-sha-run')?.addEventListener('click',async()=>{ try { const bytes=new TextEncoder().encode(labValue('lab-sha-input')); const digest=await crypto.subtle.digest('SHA-256',bytes); labSet('lab-sha-output',[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('')); } catch (_) { labSet('lab-sha-output',t('invalidInput')); } });
-  $('#lab-timestamp-run')?.addEventListener('click',()=>{ const raw=labValue('lab-timestamp-input').trim(); const n=Number(raw); const ms=raw.length>11?n:n*1000; const date=new Date(ms); labSet('lab-timestamp-output',Number.isFinite(n)&&Number.isFinite(date.getTime())?`UTC: ${date.toISOString()}\nLocal: ${date.toString()}\nInput interpreted as ${raw.length>11?'milliseconds':'seconds'}.`:t('invalidInput')); });
+  $('#lab-timestamp-run')?.addEventListener('click',()=>{
+    const raw=labValue('lab-timestamp-input').trim();
+    const n=raw && /^[+-]?\d+$/.test(raw) ? Number(raw) : NaN;
+    if(!Number.isFinite(n)){labSet('lab-timestamp-output',t('invalidInput'));return;}
+    const isMs=Math.abs(n)>=1e11;
+    const date=new Date(isMs?n:n*1000);
+    labSet('lab-timestamp-output',Number.isFinite(date.getTime())?`UTC: ${date.toISOString()}\nLocal: ${date.toString()}\nInput interpreted as ${isMs?'milliseconds':'seconds'}.`:t('invalidInput'));
+  });
   $('#lab-cidr-run')?.addEventListener('click',()=>{
     const raw=labValue('lab-cidr-input').trim(); const match=raw.match(/^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})$/);
     if(!match){labSet('lab-cidr-output',t('networkInvalid'));return;}
@@ -836,6 +845,9 @@ async function loadIndicatorCases() {
       cases.forEach(item => options.push(new Option(item.title, String(item.id))));
       filterSelect.replaceChildren(...options);
       if ([...filterSelect.options].some(option => option.value === current)) filterSelect.value = current;
+      // If the selected case was deleted, the filter falls back to "All cases";
+      // re-render so the list does not stay stuck on the removed case filter.
+      if (filterSelect.value !== current) renderIndicators();
     }
   } catch (_) {
     // The case list is optional context; the watchlist still works without it.

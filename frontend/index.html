@@ -137,7 +137,7 @@
       </section>
 
       <section id="view-cases" class="view hidden">
-        <div class="page-intro"><div class="eyebrow accent" data-i18n="casesEyebrow">INVESTIGATION WORKSPACE / 02</div><h2 data-i18n="caseNotebook">Case notebook</h2><p data-i18n="caseIntro">Keep a clear record of investigation scope, authorization and notes.</p></div>
+        <div class="page-intro"><div class="eyebrow accent" data-i18n="casesEyebrow">INVESTIGATION WORKSPACE / 02</div><h2 data-i18n="caseNotebook">Investigation workspace</h2><p data-i18n="caseIntro">Keep a clear record of investigation scope, authorization and notes.</p></div>
         <form id="case-form" class="panel case-form">
           <label for="case-title" data-i18n="caseTitle">Case title</label><input id="case-title" maxlength="120" placeholder="e.g. Authorized lab exercise" data-i18n-placeholder="caseTitlePlaceholder" required>
           <label for="case-notes"><span data-i18n="notes">Notes</span> <span data-i18n="notesOptional">Optional, max 5000 characters</span></label><textarea id="case-notes" rows="4" maxlength="5000" placeholder="Scope, objective, source notes…" data-i18n-placeholder="notesPlaceholder"></textarea>
@@ -148,9 +148,9 @@
       </section>
 
       <section id="view-watchlist" class="view hidden">
-        <div class="page-intro"><div class="eyebrow accent" data-i18n="watchlistEyebrow">INDICATOR REGISTRY / 03</div><h2 data-i18n="watchlistTitle">Indicator Watchlist</h2><p data-i18n="watchlistIntro">Save IPs, domains, URLs, email addresses and hashes with their type, a note, and an optional case. Duplicates are detected locally.</p></div>
+        <div class="page-intro"><div class="eyebrow accent" data-i18n="watchlistEyebrow">INDICATOR REGISTRY / 03</div><h2 data-i18n="watchlistTitle">Indicator Watchlist</h2><p data-i18n="watchlistIntro">Save IPs, CIDRs, ASNs, MACs, CVEs, domains, URLs, email addresses and hashes with their type, a note, and an optional case. Duplicates are detected locally.</p></div>
         <form id="indicator-form" class="panel case-form">
-          <label for="indicator-value"><span data-i18n="indicatorValue">Indicator</span> <span data-i18n="indicatorValueHint">IP, domain, URL, email address or hash</span></label>
+          <label for="indicator-value"><span data-i18n="indicatorValue">Indicator</span> <span data-i18n="indicatorValueHint">IP, CIDR, ASN, MAC, CVE, domain, URL, email address or hash</span></label>
           <input id="indicator-value" maxlength="2048" placeholder="8.8.8.8" required autocomplete="off">
           <label for="indicator-note"><span data-i18n="indicatorNote">Note</span> <span data-i18n="indicatorNoteHint">Optional context</span></label>
           <input id="indicator-note" maxlength="2000" placeholder="Why this indicator matters…">

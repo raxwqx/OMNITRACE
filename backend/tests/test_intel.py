@@ -291,3 +291,66 @@ def test_mail_auth_handles_missing_records_and_lookup_errors(monkeypatch):
     assert error_data["lookup_errors"] == {
         "spf": "LifetimeTimeout", "dmarc": "LifetimeTimeout"
     }
+
+
+def test_url_port_zero_is_preserved_and_invalid_email_local_parts_rejected():
+    response = client.post("/api/intel/url", json={"value": "https://example.org:0/"})
+    assert response.status_code == 200
+    assert response.json()["port"] == 0
+    for value in (".user@example.org", "user.@example.org"):
+        assert client.post("/api/intel/email", json={"value": value}).status_code == 422
+        assert classify_indicator(value)["type"] == "unknown"
+
+
+def test_domain_txt_records_join_split_strings(monkeypatch):
+    import dns.resolver
+
+    class FakeTXT:
+        strings = [b"v=spf1 ", b"include:_spf.example.org ", b"-all"]
+
+    class Answers(list):
+        rrset = True
+
+    def fake_resolve(name, rdtype, **kwargs):
+        if rdtype == "TXT":
+            return Answers([FakeTXT()])
+        raise dns.resolver.NoAnswer
+
+    monkeypatch.setattr(dns.resolver, "resolve", fake_resolve)
+    response = client.post("/api/intel/domain", json={"value": "example.org"})
+    assert response.status_code == 200
+    assert response.json()["records"]["TXT"] == ["v=spf1 include:_spf.example.org -all"]
+
+
+def test_mail_auth_ignores_lookalike_tags_and_out_of_range_pct(monkeypatch):
+    import dns.resolver
+
+    class FakeTXT:
+        def __init__(self, text):
+            self.strings = [text.encode()]
+
+    class Answers(list):
+        rrset = True
+
+    def fake_resolve(name, rdtype, **kwargs):
+        if name == "example.org":
+            return Answers([FakeTXT("v=spf10 -all")])
+        if name == "_dmarc.example.org":
+            return Answers([FakeTXT("v=dmarc1; p=reject; pct=250")])
+        raise dns.resolver.NoAnswer
+
+    monkeypatch.setattr(dns.resolver, "resolve", fake_resolve)
+    response = client.post("/api/intel/mail-auth", json={"value": "example.org"})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["spf"]["present"] is False
+    assert data["dmarc"]["present"] is True
+    assert data["dmarc"]["policy"] == "reject"
+    assert data["dmarc"]["pct"] is None
+
+
+def test_punycode_tld_domain_is_classified():
+    data = classify_indicator("example.xn--p1ai")
+    assert data["type"] == "domain"
+    assert data["normalized"] == "example.xn--p1ai"
+    assert classify_indicator("example.xn--")["type"] == "unknown"
