@@ -51,8 +51,8 @@ OSINT work can get scattered across browser tabs, terminal commands, text files,
 
 1. **Collect a lead** from a public source or a user-provided indicator.
 2. **Inspect the context** with focused parsing and lookup helpers.
-3. **Record scope and notes** in an investigation notebook.
-4. **Export or reuse results** in JSON, CSV, or quick reports.
+3. **Record scope and notes** in the investigation workspace.
+4. **Export or reuse results** in JSON, CSV, Markdown/JSON case reports, or quick reports.
 5. **Keep uncertainty explicit.** A candidate is a lead, not a verified conclusion.
 
 ### Design principles
@@ -110,6 +110,15 @@ OSINT work can get scattered across browser tabs, terminal commands, text files,
 - **Extended indicator types:** classify CIDR ranges, ASN numbers, MAC addresses, and CVE IDs locally; use them in bulk triage, the watchlist, filters, and exports.
 - **Watchlist improvements:** inline note editing, text search, case filter, delete confirmation, and safe case moves that prevent duplicates in the target case (`409 Conflict`).
 - **UI hardening:** case cards show linked indicator counts and expandable linked-indicator lists; database wording is now backend-agnostic.
+
+### Release history
+
+| Tag | Highlights |
+|---|---|
+| [`v0.7.0`](https://github.com/raxwqx/OMNITRACE/releases/tag/v0.7.0) | Case workspace, edit/delete and JSON/Markdown reports, domain RDAP, SPF/DMARC checks, CIDR/ASN/MAC/CVE indicators, watchlist search/filter/inline note editing. |
+| [`v0.6.0`](https://github.com/raxwqx/OMNITRACE/releases/tag/v0.6.0) | Indicator Watchlist, case filtering and JSON/CSV export, identifier validation fixes, CI and security hardening. |
+
+See [`CHANGELOG.md`](CHANGELOG.md) for the full list of changes.
 
 ## 🖥️ Screens and modules
 
