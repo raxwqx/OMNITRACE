@@ -5,7 +5,7 @@
   <p><strong>Açık Kaynak İstihbarat ve Siber İnceleme Çalışma Alanı</strong></p>
   <p>Herkese açık sinyalleri takip et. İpuçlarını düzenle. Bağlamı koru. Sonuçları kanıta dayandır.</p>
   <p>
-    <a href="https://github.com/raxwqx/OMNITRACE"><img src="https://img.shields.io/badge/version-0.6.0-9cffb5?style=for-the-badge&labelColor=101713" alt="Sürüm 0.6.0" /></a>
+    <a href="https://github.com/raxwqx/OMNITRACE"><img src="https://img.shields.io/badge/version-0.7.0-9cffb5?style=for-the-badge&labelColor=101713" alt="Sürüm 0.7.0" /></a>
     <img src="https://img.shields.io/badge/Python-3.11%2B-9bdcff?style=for-the-badge&logo=python&logoColor=white&labelColor=101713" alt="Python 3.11 veya üzeri" />
     <img src="https://img.shields.io/badge/FastAPI-API-9cffb5?style=for-the-badge&logo=fastapi&logoColor=white&labelColor=101713" alt="FastAPI" />
     <img src="https://img.shields.io/badge/Aray%C3%BCz-T%C3%BCrk%C3%A7e%20%2F%20English-c5a6ff?style=for-the-badge&labelColor=101713" alt="Türkçe ve İngilizce arayüz" />
@@ -24,7 +24,7 @@
 
 OMNITRACE, **yetkilendirilmiş ve açık kaynaklı OSINT araştırmaları** için modüler bir başlangıç çalışma alanıdır. Kimlik ipuçlarını, IP ve alan adı bağlamını, gösterge incelemesini, analist araçlarını ve araştırma notlarını tek ve iki dilli bir arayüzde bir araya getirir. Amaç insanları sihirli biçimde tanımlamak değil; ipuçlarını yapılandırmak, bağlamı kaydetmek ve belirsizliği görünür tutmaktır.
 
-**Güncel sürüm:** `v0.6.0` · **Platform:** yerel çalışan web uygulaması · **Backend:** FastAPI · **Veritabanı:** varsayılan SQLite, PostgreSQL desteklenir
+**Güncel sürüm:** `v0.7.0` · **Platform:** yerel çalışan web uygulaması · **Backend:** FastAPI · **Veritabanı:** varsayılan SQLite, PostgreSQL desteklenir
 
 ---
 
@@ -69,27 +69,28 @@ OSINT çalışması tarayıcı sekmelerine, terminal komutlarına, metin dosyala
 | **Kimlik İstihbaratı** | Sabit sağlayıcı kayıt defterinden olası herkese açık profil URL'leri üretir; platform seçimi ve son arama geçmişini destekler. | URL'ler otomatik kontrol edilmez. Kullanıcı adı benzerliği kimliği kanıtlamaz. |
 | **IP İstihbaratı** | IPv4/IPv6 doğrular; genel, özel, loopback ve ayrılmış aralıkları sınıflandırır; herkese açık RDAP kayıtlarına bağlantı verir. | Konum, sahiplik, itibar veya güvenlik hükmü garantisi yoktur. |
 | **Alan Adı ve DNS** | Sınırlı A, AAAA, MX, NS ve TXT sorguları; RDAP ve Sertifika Şeffaflığı arama bağlantıları. | DNS ağ erişimi gerektirir; zaman aşımına uğrayabilir veya kayıt döndürmeyebilir. |
+| **Alan Adı Kaydı (RDAP)** | Bir alan adı için sınırlı herkese açık RDAP tescil üst verisini getirir: kayıt kuruluşu varlıkları, olaylar, ad sunucuları, durumlar ve DNSSEC imzalama bilgisi. | Kayıtlar gizlenmiş, eski veya eksik olabilir; siteyi kimin işlettiğini kanıtlamaz. |
+| **E-posta kimlik doğrulaması (SPF/DMARC)** | Bir alan adının herkese açık SPF ve DMARC TXT ilkelerini özetler; SPF `all` niteleyicisi ile DMARC `p`/`sp`/`pct` değerlerini ayrıştırır. | Alan adı sahibinin kendi yayımladığı DNS ilkeleri tek başına gönderen meşruiyetini veya güvenliği kanıtlamaz. |
 | **Pasif alt alan adı keşfi** | Herkese açık Sertifika Şeffaflığı kayıtlarından sertifikalarda listelenen adları toplar. | Keşfedilen sunucuları taramaz. Kayıtlar eksik veya eski olabilir. |
 | **E-posta alan adı kontrolü** | E-posta sözdizimini doğrular ve alan adının herkese açık MX kaydı yayımlayıp yayımlamadığını kontrol eder. | Posta kutusunu veya bir kişinin kontrolünü doğrulamaz. |
 | **URL inceleyici** | HTTP(S) URL bileşenlerini yerel olarak ayrıştırır ve temel göstergeleri işaretler. | Gönderilen URL bu araç tarafından getirilmez. |
 | **Hash tanımlayıcı** | Yaygın onaltılık özet uzunluklarını tanır ve isteğe bağlı dış sorgu bağlantıları sunar. | Uzunluğa dayalı algoritma tahmini belirsiz olabilir; itibar otomatik sorgulanmaz. |
-| **Toplu IOC incelemesi** | En fazla 100 IP, alan adı, URL, e-posta ve yaygın hash'i sınıflandırır ve yinelenenleri ayıklar. | Sınıflandırma bir yardımcıdır; tehdit hükmü değildir. |
-| **Gösterge İzleme Listesi** | IP, alan adı, URL, e-posta ve hash'leri otomatik tür, isteğe bağlı not ve isteğe bağlı dosya bağlantısıyla kaydeder. Dosya bazında filtreleme, yinelenen algılama ve JSON/CSV dışa aktarma sunar. | Kayıtlı değerler yerel kayıtlardır, hüküm değildir. Dosya bağlantısı yalnızca düzenleme amaçlıdır; ilgi kanıtı değildir. |
-| **Araştırma defteri** | Araştırma başlıklarını, kapsamı ve notları yapılandırılmış veritabanında saklar. | Mevcut başlangıç sürümü çok kullanıcılı vaka yönetimi servisi değildir. |
+| **Toplu IOC incelemesi** | En fazla 100 IP, CIDR, ASN, MAC, CVE, alan adı, URL, e-posta ve yaygın hash'i sınıflandırır ve yinelenenleri ayıklar. | Sınıflandırma bir yardımcıdır; tehdit hükmü değildir. |
+| **Gösterge İzleme Listesi** | IP, CIDR, ASN, MAC, CVE, alan adı, URL, e-posta ve hash'leri otomatik tür, not ve isteğe bağlı dosya bağlantısıyla kaydeder. Tür/dosya/metin filtreleme, satır içi not düzenleme, yinelenen algılama ve JSON/CSV dışa aktarma sunar. | Kayıtlı değerler yerel kayıtlardır, hüküm değildir. Dosya bağlantısı yalnızca düzenleme amaçlıdır; ilgi kanıtı değildir. |
+| **Araştırma çalışma alanı** | Dosyalar oluşturun, inceleyin, düzenleyin ve silin; bağlı göstergeleri görün; kapsam, göstergeler, tür özeti ve sınırlamaları içeren dosya bazlı JSON veya Markdown raporları indirin. | Raporlar analist girdilerini bir araya getirir; otomatik doğrulama veya çok kullanıcılı hizmet değildir. |
 | **Analist Laboratuvarı** | Verileri hazırlamak ve düzenlemek için on tarayıcı-yerel araç. | Çıktılar yine de analist incelemesi ve doğrulaması gerektirir. |
 | **Çalışma alanı ayarları** | Matrix yeşili, siber mavi, sinyal moru veya amber vurgular; kompakt yerleşim ve hareket tercihi. | Tercihler yalnızca mevcut tarayıcıda saklanır. |
-| **Dışa aktarma** | Kimlik sonuçları JSON/CSV, kopyalanan aday URL'ler, zaman damgalı hızlı raporlar ve gösterge listesi dışa aktarma. | Dışa aktarılan ipuçları doğrulanmamış durumunu korur. |
+| **Dışa aktarma** | Kimlik sonuçları JSON/CSV, kopyalanan aday URL'ler, JSON/Markdown dosya raporları, zaman damgalı hızlı raporlar ve gösterge listesi dışa aktarma. | Dışa aktarılan ipuçları doğrulanmamış durumunu korur. |
 
-### v0.6.0 yenilikleri
+### v0.7.0 yenilikleri
 
-- **Gösterge İzleme Listesi:** IP, alan adı, URL, e-posta ve hash'leri otomatik tür sınıflandırması, not ve isteğe bağlı dosya bağlantısıyla kaydedin. Aynı değer aynı dosyada ikinci kez eklenmez; farklı dosyalarda ayrı kayıt olarak tutulabilir.
-- **Dosya bazında filtreleme ve özet:** kayıtlı göstergeleri türe göre süzün, toplam ve tür sayılarını görün.
-- **JSON/CSV dışa aktarma:** izleme listesini rapor veya tablo için indirin.
-- **Düzeltildi:** `/api/cases` aynı listeyi istek başına iki kez sorgulamıyor.
-- **Düzeltildi:** yalnızca nokta, alt çizgi veya tireden oluşan kullanıcı adları reddediliyor.
-- **Düzeltildi:** vaka notları tutarlı biçimde kırpılıyor; gösterge doğrulaması tek yerde.
-- **Düzeltildi:** kullanılmayan içe aktarımlar ve değişkenler kaldırıldı; sağlayıcı User-Agent değeri gerçek sürümü bildiriyor.
-- **Sağlamlaştırma:** tam MIT lisansı, Dependabot, `SECURITY.md` ve pip önbellekli CI matrisi (Python 3.11–3.13).
+- **Dosya çalışma alanı:** dosya ayrıntı uç noktaları bağlı göstergeleri ve özet sayılarını döndürür; dosyalar düzenlenebilir ve silinebilir. Bir dosya silindiğinde bağlı göstergeler izleme listesinde korunur ve SQLite/PostgreSQL uyumlu biçimde dosya bağlantısı kaldırılır.
+- **Dosya raporları:** her dosya için JSON veya Markdown raporu indirin. Raporlar kapsam notlarını, bağlı göstergeleri, tür özetini, oluşturma zamanını ve açık sınırlamaları birleştirir.
+- **Alan adı RDAP zenginleştirme:** kayıt kuruluşu varlıkları, olaylar, ad sunucuları, durumlar ve DNSSEC bilgisiyle sınırlı herkese açık alan adı tescil üst verisi.
+- **SPF/DMARC kontrolü:** herkese açık SPF ve DMARC TXT ilkelerinin pasif DNS özeti; `all` niteleyicisi ve DMARC ilke alanları ayrıştırılır.
+- **Genişletilmiş gösterge türleri:** CIDR aralıkları, ASN numaraları, MAC adresleri ve CVE kimliklerini yerel olarak sınıflandırın; toplu inceleme, izleme listesi, filtreler ve dışa aktarmada kullanın.
+- **İzleme listesi iyileştirmeleri:** satır içi not düzenleme, metin arama, dosya filtresi, silme onayı ve hedef dosyada yinelenen kaydı önleyen güvenli dosya taşıma (`409 Conflict`).
+- **Arayüz sağlamlaştırma:** dosya kartları bağlı gösterge sayısını ve açılabilir bağlı gösterge listesini gösterir; veritabanı ifadesi artık arka uçtan bağımsızdır.
 
 ### Analist Laboratuvarı: 10 yerel araç
 
@@ -117,9 +118,9 @@ Arayüz, asit yeşili vurgulara sahip koyu, Matrix esintili bir tema kullanır. 
 |---|---|
 | **Genel Bakış** | Çalışma alanı özeti ve modül giriş noktaları. |
 | **Kimlik İstihbaratı** | Desteklenen platformlarda aday profil bağlantıları oluştur ve sonuç listesini dışa aktar. |
-| **OSINT Araç Seti** | IP, alan adı, e-posta alan adı, URL, hash ve toplu göstergeleri incele. |
-| **Araştırmalar** | Vaka kapsamını ve araştırma notlarını bir arada tut. |
-| **Gösterge İzleme Listesi** | Göstergeleri tür, not ve isteğe bağlı dosya bağlantısıyla kaydet; filtrele ve dışa aktar. |
+| **OSINT Araç Seti** | IP, alan adı, DNS/RDAP, SPF/DMARC ilkeleri, e-posta alan adı, URL, hash ve toplu göstergeleri incele. |
+| **Araştırmalar** | Dosya oluştur, düzenle, sil ve incele; bağlı göstergeleri gör; JSON veya Markdown dosya raporu indir. |
+| **Gösterge İzleme Listesi** | Göstergeleri tür, not ve isteğe bağlı dosya bağlantısıyla kaydet; tür/dosya/metin filtrele, notları düzenle, dışa aktar ve kaldır. |
 | **Analist Laboratuvarı** | Tarayıcıda çalışan on küçük veri hazırlama aracını kullan. |
 | **Ayarlar** | Dili değiştir ve görsel tercihleri ayarla. |
 
@@ -133,7 +134,7 @@ flowchart TD
     B --> E[Araştırma API'si]
     B --> L[Gösterge İzleme API'si]
     C --> F[Sağlayıcı kayıt defteri<br/>aday URL'ler]
-    D --> G[IP ayrıştırma · DNS · RDAP<br/>CT arama · IOC incelemesi]
+    D --> G[IP/CIDR/ASN/MAC/CVE · DNS · RDAP<br/>SPF/DMARC · CT arama · IOC incelemesi]
     E --> H[SQLAlchemy kalıcılığı]
     L --> H
     H --> I[(Yerel varsayılan SQLite)]
@@ -262,6 +263,20 @@ curl -X POST http://127.0.0.1:8000/api/intel/domain \
   -d '{"value":"example.org"}'
 ```
 
+### Alan adı kaydı (RDAP) ve posta kimlik doğrulaması
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/intel/domain-rdap \
+  -H 'Content-Type: application/json' \
+  -d '{"value":"example.org"}'
+
+curl -X POST http://127.0.0.1:8000/api/intel/mail-auth \
+  -H 'Content-Type: application/json' \
+  -d '{"value":"example.org"}'
+```
+
+Her iki uç nokta da pasif ve sınırlıdır. Alan adı RDAP herkese açık kayıt üst verisini getirir; posta kimlik doğrulaması alan adı sahibinin yayımladığı SPF ve DMARC TXT kayıtlarını özetler.
+
 ### URL'yi yerel olarak ayrıştır
 
 ```bash
@@ -277,7 +292,7 @@ URL ayrıştırıcı verilen metni inceler. Hedef URL'yi istemez.
 ```bash
 curl -X POST http://127.0.0.1:8000/api/intel/batch \
   -H 'Content-Type: application/json' \
-  -d '{"indicators":["8.8.8.8","example.org","https://example.org","d41d8cd98f00b204e9800998ecf8427e"]}'
+  -d '{"indicators":["8.8.8.8","10.0.0.0/8","AS15169","CVE-2021-44228","example.org","https://example.org","d41d8cd98f00b204e9800998ecf8427e"]}'
 ```
 
 ### Gösterge izleme listesi
@@ -294,19 +309,41 @@ curl 'http://127.0.0.1:8000/api/indicators?indicator_type=ip'
 # Bir dosyaya bağlı göstergeler
 curl 'http://127.0.0.1:8000/api/indicators?case_id=1'
 
+# Notu güncelle veya göstergeyi taşı/ayır (case_id: null bağlantıyı kaldırır)
+curl -X PATCH http://127.0.0.1:8000/api/indicators/1 \
+  -H 'Content-Type: application/json' \
+  -d '{"note":"Gözden geçirilmiş bağlam","case_id":1}'
+
 # Sil
 curl -X DELETE http://127.0.0.1:8000/api/indicators/1
 ```
 
-### Araştırma notu oluştur ve listele
+Gösterge kaydetmek yerel bir veritabanı yazmasıdır. Gösterge değeri için ağ isteği yapılmaz; yanıttaki `duplicate` alanı bu dosyada zaten izlenen değerleri belirtir. Aynı değeri zaten içeren bir dosyaya taşıma `409 Conflict` döndürür.
+
+### Araştırma çalışma alanı ve raporlar
 
 ```bash
+# Dosya oluştur ve listele
 curl -X POST http://127.0.0.1:8000/api/cases \
   -H 'Content-Type: application/json' \
   -d '{"title":"Yetkili OSINT çalışması","notes":"Kapsam ve yetkilendirme kaydedildi."}'
 
 curl http://127.0.0.1:8000/api/cases
+
+# Bağlı göstergelerle dosya ayrıntısı, güncelleme, rapor ve silme
+curl http://127.0.0.1:8000/api/cases/1
+
+curl -X PATCH http://127.0.0.1:8000/api/cases/1 \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Güncel başlık","notes":"Güncel kapsam notları"}'
+
+curl 'http://127.0.0.1:8000/api/cases/1/report?format=markdown'
+curl 'http://127.0.0.1:8000/api/cases/1/report?format=json'
+
+curl -X DELETE http://127.0.0.1:8000/api/cases/1
 ```
+
+Bir dosyayı silmek bağlı göstergeleri izleme listesinde dosya bağlantısı olmadan korur.
 
 Tam etkileşimli şema için <http://127.0.0.1:8000/docs> adresini ziyaret edin.
 
@@ -334,9 +371,9 @@ OMNITRACE/
 │   ├── app/
 │   │   ├── api/
 │   │   │   ├── identity.py       # Kimlik aday arama API'si
-│   │   │   ├── cases.py          # Araştırma defteri API'si
-│   │   │   ├── indicators.py     # Gösterge izleme listesi API'si
-│   │   │   └── intel.py          # IP, DNS, e-posta, URL, hash, toplu IOC
+│   │   │   ├── cases.py          # Dosya çalışma alanı, ayrıntı, raporlar, silme
+│   │   │   ├── indicators.py     # Gösterge listesi oluştur/listele/güncelle/sil
+│   │   │   └── intel.py          # IP/DNS/RDAP/SPF-DMARC/e-posta/URL/hash/toplu IOC
 │   │   ├── core/                 # Uygulama yapılandırması
 │   │   ├── models/               # İstek/yanıt şemaları ve DB modelleri
 │   │   ├── services/             # Kimlik, vaka ve gösterge servisleri
@@ -392,8 +429,8 @@ OMNITRACE bir araştırma başlangıcıdır, **henüz sertleştirilmiş çok kul
 
 Tasarım ve testlere tabi planlanan çalışmalar:
 
-- **v0.7:** veritabanı geçişleri, kimlik doğrulama ve kullanıcı kapsamlı araştırmalar.
-- **v0.7+:** kanıt grafiği, zaman çizelgesi ve daha zengin HTML/JSON raporları.
+- **v0.8:** veritabanı geçişleri, kimlik doğrulama ve kullanıcı kapsamlı araştırmalar.
+- **v0.8+:** kanıt grafiği, zaman çizelgesi ve kaynak kökeni kayıtlarıyla daha zengin HTML/JSON raporları.
 - **Gelecek adaptörler:** açık API anahtarları, kaynak kökeni ve hız sınırı işleme ile isteğe bağlı tehdit istihbaratı entegrasyonları.
 - **v1.0:** dağıtım sertleştirme, entegrasyon testleri ve operasyonel dokümantasyon.
 
@@ -417,6 +454,6 @@ Issue'lar, dikkatli hata bildirimleri, dokümantasyon iyileştirmeleri ve kapsam
 
 <div align="center">
   <strong>OMNITRACE</strong><br />
-  <sub>Sorumlu açık kaynak araştırması için tasarlandı · v0.6.0</sub><br />
+  <sub>Sorumlu açık kaynak araştırması için tasarlandı · v0.7.0</sub><br />
   <sub>TR / EN · Yerel öncelikli · Kanıt bilinci</sub>
 </div>

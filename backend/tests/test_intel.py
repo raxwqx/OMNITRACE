@@ -158,3 +158,136 @@ def test_provider_failure_returns_gateway_error(monkeypatch):
     response = client.post("/api/intel/ip-rdap", json={"value": "8.8.8.8"})
     assert response.status_code == 502
     assert "provider unavailable" in response.json()["detail"].lower()
+
+
+def test_extended_indicator_types_are_classified_locally():
+    cidr = classify_indicator("10.20.30.0/24")
+    assert cidr["type"] == "cidr"
+    assert cidr["normalized"] == "10.20.30.0/24"
+    assert cidr["prefixlen"] == 24
+    assert cidr["num_addresses"] == 256
+    assert cidr["is_private"] is True
+
+    asn = classify_indicator("as15169")
+    assert asn["type"] == "asn"
+    assert asn["normalized"] == "AS15169"
+    assert asn["number"] == 15169
+    assert asn["rdap_url"] == "https://rdap.org/autnum/15169"
+
+    cve = classify_indicator("cve-2021-44228")
+    assert cve["type"] == "cve"
+    assert cve["normalized"] == "CVE-2021-44228"
+    assert cve["cve_url"].endswith("CVE-2021-44228")
+
+    mac = classify_indicator("02-00-5E-10-00-01")
+    assert mac["type"] == "mac"
+    assert mac["normalized"] == "02:00:5e:10:00:01"
+    assert mac["is_locally_administered"] is True
+    assert mac["is_multicast"] is False
+
+    assert classify_indicator("AS0")["type"] == "unknown"
+
+
+def test_domain_rdap_serializes_registry_metadata(monkeypatch):
+    from backend.app.api import intel
+    monkeypatch.setattr(intel, "_fetch_public_json", lambda url, **kwargs: {
+        "ldhName": "example.org",
+        "handle": "D123",
+        "status": ["client transfer prohibited"],
+        "secureDNS": {"delegationSigned": True},
+        "entities": [{
+            "handle": "REG-1",
+            "roles": ["registrar"],
+            "vcardArray": ["vcard", [
+                ["version", {}, "text", "4.0"],
+                ["fn", {}, "text", "Example Registrar"],
+            ]],
+        }],
+        "events": [{"eventAction": "registration", "eventDate": "1995-08-14T04:00:00Z"}],
+        "nameservers": [{"ldhName": "NS1.EXAMPLE.ORG"}, {"bad": 1}],
+    })
+    response = client.post("/api/intel/domain-rdap", json={"value": "EXAMPLE.ORG."})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["domain"] == "example.org"
+    assert data["ldh_name"] == "example.org"
+    assert data["status"] == ["client transfer prohibited"]
+    assert data["entities"] == [{
+        "handle": "REG-1", "roles": ["registrar"], "name": "Example Registrar"
+    }]
+    assert data["nameservers"] == ["NS1.EXAMPLE.ORG"]
+    assert data["events"][0]["action"] == "registration"
+    assert data["dnssec_signed"] is True
+    assert "not establish" in data["note"]
+
+
+def test_domain_rdap_rejects_invalid_domain_and_provider_failure(monkeypatch):
+    assert client.post("/api/intel/domain-rdap", json={"value": "bad domain"}).status_code == 422
+    from urllib.error import URLError
+    from backend.app.api import intel
+
+    def fail(*args, **kwargs):
+        raise URLError("offline")
+
+    monkeypatch.setattr(intel, "_fetch_public_json", fail)
+    response = client.post("/api/intel/domain-rdap", json={"value": "example.org"})
+    assert response.status_code == 502
+
+
+def test_mail_auth_parses_spf_and_dmarc_policies(monkeypatch):
+    import dns.resolver
+
+    class FakeTXT:
+        def __init__(self, *parts):
+            self.strings = [part.encode() for part in parts]
+
+    class Answers(list):
+        rrset = True
+
+    def fake_resolve(name, rdtype, **kwargs):
+        if name == "example.org":
+            return Answers([
+                FakeTXT("v=spf1 include:_spf.example.org ", "-all"),
+                FakeTXT("unrelated-record"),
+            ])
+        if name == "_dmarc.example.org":
+            return Answers([
+                FakeTXT("v=DMARC1; p=quarantine; sp=reject; pct=50; rua=mailto:d@example.org")
+            ])
+        raise dns.resolver.NoAnswer
+
+    monkeypatch.setattr(dns.resolver, "resolve", fake_resolve)
+    response = client.post("/api/intel/mail-auth", json={"value": "example.org"})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["spf"]["present"] is True
+    assert data["spf"]["all_qualifier"] == "fail"
+    assert data["spf"]["records"] == ["v=spf1 include:_spf.example.org -all"]
+    assert data["dmarc"]["present"] is True
+    assert data["dmarc"]["policy"] == "quarantine"
+    assert data["dmarc"]["subdomain_policy"] == "reject"
+    assert data["dmarc"]["pct"] == 50
+    assert data["lookup_errors"] == {}
+
+
+def test_mail_auth_handles_missing_records_and_lookup_errors(monkeypatch):
+    import dns.resolver
+
+    def no_answer(*args, **kwargs):
+        raise dns.resolver.NoAnswer
+
+    monkeypatch.setattr(dns.resolver, "resolve", no_answer)
+    data = client.post("/api/intel/mail-auth", json={"value": "no-mail.example"}).json()
+    assert data["spf"]["present"] is False
+    assert data["dmarc"]["present"] is False
+    assert data["spf"]["all_qualifier"] is None
+    assert client.post("/api/intel/mail-auth", json={"value": "bad domain"}).status_code == 422
+
+    def timeout(*args, **kwargs):
+        raise dns.resolver.LifetimeTimeout
+
+    monkeypatch.setattr(dns.resolver, "resolve", timeout)
+    error_data = client.post("/api/intel/mail-auth", json={"value": "slow.example"}).json()
+    assert error_data["lookup_errors"] == {
+        "spf": "LifetimeTimeout", "dmarc": "LifetimeTimeout"
+    }

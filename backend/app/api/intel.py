@@ -43,6 +43,9 @@ class BatchRequest(BaseModel):
 
 DOMAIN_RE = re.compile(r"^(?=.{1,253}$)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$")
 EMAIL_RE = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9.-]{1,253}$")
+ASN_RE = re.compile(r"^AS(\d{1,10})$", re.IGNORECASE)
+CVE_RE = re.compile(r"^CVE-\d{4}-\d{4,}$", re.IGNORECASE)
+MAC_RE = re.compile(r"^(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$")
 HASH_LENGTHS = {32: "MD5", 40: "SHA-1", 56: "SHA-224", 64: "SHA-256", 96: "SHA-384", 128: "SHA-512"}
 
 
@@ -64,6 +67,35 @@ def classify_indicator(value: str) -> dict:
                 "rdap_url": f"https://rdap.org/ip/{address}"}
     except ValueError:
         pass
+    if "/" in raw and "://" not in raw:
+        try:
+            network = ipaddress.ip_network(raw, strict=False)
+            return {"indicator": raw, "type": "cidr", "normalized": str(network),
+                    "version": network.version, "prefixlen": network.prefixlen,
+                    "num_addresses": network.num_addresses,
+                    "is_private": network.is_private, "is_global": network.is_global,
+                    "note": "CIDR is parsed locally; no hosts are scanned or contacted."}
+        except ValueError:
+            pass
+    asn_match = ASN_RE.fullmatch(raw)
+    if asn_match:
+        number = int(asn_match.group(1))
+        if 1 <= number <= 4294967295:
+            return {"indicator": raw, "type": "asn", "normalized": f"AS{number}",
+                    "number": number, "rdap_url": f"https://rdap.org/autnum/{number}",
+                    "note": "Autonomous system number syntax only; registry data is not fetched automatically."}
+    if CVE_RE.fullmatch(raw):
+        cve = raw.upper()
+        return {"indicator": raw, "type": "cve", "normalized": cve, "cve_id": cve,
+                "cve_url": f"https://www.cve.org/CVERecord?id={cve}",
+                "note": "CVE ID syntax only; severity and exploitation status are not checked."}
+    if MAC_RE.fullmatch(raw):
+        normalized = raw.replace("-", ":").lower()
+        first_octet = int(normalized[:2], 16)
+        return {"indicator": raw, "type": "mac", "normalized": normalized,
+                "is_multicast": bool(first_octet & 1),
+                "is_locally_administered": bool(first_octet & 2),
+                "note": "Syntax and local bit flags only; vendor ownership is not resolved."}
     if re.fullmatch(r"(?i)[0-9a-f]+", raw) and len(raw) in HASH_LENGTHS:
         return {"indicator": raw, "type": "hash", "algorithm_candidates": [HASH_LENGTHS[len(raw)]],
                 "note": "Length-based classification only; hashes are not reputation-checked."}
@@ -144,6 +176,60 @@ def inspect_ip_rdap(payload: IndicatorRequest):
         "events": [{"action": e.get("eventAction"), "date": e.get("eventDate")} for e in events if isinstance(e, dict)],
         "rdap_url": f"https://rdap.org/ip/{address}",
         "note": "Registry metadata describes address allocation, not the physical location of a person or device. ASN details may not be present in every RDAP response."
+    }
+
+
+def _entity_display_name(entity: dict) -> str | None:
+    vcard = entity.get("vcardArray")
+    if isinstance(vcard, list) and len(vcard) >= 2 and isinstance(vcard[1], list):
+        for prop in vcard[1]:
+            if isinstance(prop, list) and len(prop) >= 4 and prop[0] == "fn" and isinstance(prop[3], str):
+                return prop[3]
+    return None
+
+
+@router.post("/domain-rdap")
+def inspect_domain_rdap(payload: IndicatorRequest):
+    """Retrieve public domain registration metadata via the RDAP aggregator."""
+    try:
+        domain = validate_domain(payload.value)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    try:
+        data = _fetch_public_json(f"https://rdap.org/domain/{domain}")
+    except (URLError, HTTPError, TimeoutError, OSError, ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=502, detail=f"RDAP provider unavailable: {type(exc).__name__}") from exc
+    if not isinstance(data, dict):
+        data = {}
+    statuses = data.get("status") if isinstance(data.get("status"), list) else []
+    entities = data.get("entities") if isinstance(data.get("entities"), list) else []
+    events = data.get("events") if isinstance(data.get("events"), list) else []
+    nameservers = data.get("nameservers") if isinstance(data.get("nameservers"), list) else []
+    secure_dns = data.get("secureDNS") if isinstance(data.get("secureDNS"), dict) else {}
+    return {
+        "domain": domain,
+        "ldh_name": data.get("ldhName") or data.get("unicodeName") or domain,
+        "handle": data.get("handle"),
+        "status": [item for item in statuses if isinstance(item, str)],
+        "entities": [
+            {
+                "handle": item.get("handle"),
+                "roles": [role for role in item.get("roles", []) if isinstance(role, str)] if isinstance(item.get("roles"), list) else [],
+                "name": _entity_display_name(item),
+            }
+            for item in entities if isinstance(item, dict)
+        ],
+        "events": [
+            {"action": item.get("eventAction"), "date": item.get("eventDate")}
+            for item in events if isinstance(item, dict)
+        ],
+        "nameservers": [
+            item.get("ldhName") for item in nameservers
+            if isinstance(item, dict) and isinstance(item.get("ldhName"), str)
+        ],
+        "dnssec_signed": bool(secure_dns.get("delegationSigned")) if secure_dns else None,
+        "rdap_url": f"https://rdap.org/domain/{domain}",
+        "note": "Registry metadata describes domain registration records and may be redacted. It does not establish who operates the site or whether it is malicious."
     }
 
 
@@ -234,6 +320,71 @@ def inspect_email(payload: IndicatorRequest):
     return {"address": value, "local_part_present": bool(local), "domain": domain,
             "mx_status": status, "mx_records": mx,
             "note": "This checks syntax and public mail-routing records only. It does not verify a mailbox, owner, or account."}
+
+
+def _txt_value(answer) -> str:
+    strings = getattr(answer, "strings", None)
+    if strings:
+        return "".join(
+            part.decode("utf-8", errors="replace") if isinstance(part, bytes) else str(part)
+            for part in strings
+        )
+    return str(answer).strip('"')
+
+
+@router.post("/mail-auth")
+def inspect_mail_auth(payload: IndicatorRequest):
+    """Summarize public SPF and DMARC TXT policies without sending mail."""
+    try:
+        domain = validate_domain(payload.value)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    lookup_errors: dict[str, str] = {}
+
+    def query_txt(name: str, key: str) -> list[str]:
+        try:
+            answers = dns.resolver.resolve(name, "TXT", lifetime=2.0, raise_on_no_answer=False)
+            return [_txt_value(answer) for answer in answers] if answers.rrset else []
+        except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+            return []
+        except (dns.resolver.NoNameservers, dns.resolver.LifetimeTimeout, dns.exception.DNSException) as exc:
+            lookup_errors[key] = type(exc).__name__
+            return []
+
+    txt_records = query_txt(domain, "spf")
+    spf_records = [record.strip() for record in txt_records if record.strip().lower().startswith("v=spf1")]
+    dmarc_txt = query_txt(f"_dmarc.{domain}", "dmarc")
+    dmarc_records = [record.strip() for record in dmarc_txt if record.strip().lower().startswith("v=dmarc1")]
+
+    spf: dict = {"present": bool(spf_records), "records": spf_records, "all_qualifier": None}
+    if spf_records:
+        match = re.search(r"(?:^|\s)([+\-~?]?all)(?=\s|$)", spf_records[0], re.IGNORECASE)
+        if match:
+            mechanism = match.group(1).lower()
+            spf["all_qualifier"] = {
+                "-all": "fail", "~all": "softfail", "?all": "neutral",
+                "+all": "pass", "all": "pass",
+            }.get(mechanism, mechanism)
+
+    dmarc: dict = {
+        "present": bool(dmarc_records),
+        "record": dmarc_records[0] if dmarc_records else None,
+        "policy": None, "subdomain_policy": None, "pct": None,
+    }
+    if dmarc_records:
+        record = dmarc_records[0]
+        for key, pattern in (
+            ("policy", r"\bp=([a-z]+)"),
+            ("subdomain_policy", r"\bsp=([a-z]+)"),
+            ("pct", r"\bpct=(\d{1,3})"),
+        ):
+            match = re.search(pattern, record, re.IGNORECASE)
+            if match:
+                dmarc[key] = int(match.group(1)) if key == "pct" else match.group(1).lower()
+    return {
+        "domain": domain, "spf": spf, "dmarc": dmarc, "lookup_errors": lookup_errors,
+        "note": "SPF and DMARC are self-published DNS TXT policies. Their presence or absence does not by itself prove sender legitimacy, domain ownership, or security."
+    }
 
 
 @router.post("/url")

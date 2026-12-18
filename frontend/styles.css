@@ -63,4 +63,20 @@ body{background:radial-gradient(ellipse at 70% -15%,#102214 0%,#030604 48%);back
 .indicator-badge{flex-shrink:0;font:8px 'DM Mono',monospace;letter-spacing:.6px;text-transform:uppercase;padding:5px 7px;border-radius:5px;border:1px solid #315632;background:#102113;color:#c5ffae}
 .indicator-badge.type-url,.indicator-badge.type-email{border-color:#2e4563;background:#172337;color:#9ebbe0}
 .indicator-badge.type-hash{border-color:#4c422b;background:#2a2418;color:#e4c580}
+.indicator-badge.type-cidr,.indicator-badge.type-asn{border-color:#35504a;background:#122420;color:#a8e6d1}
+.indicator-badge.type-mac{border-color:#3e3b63;background:#1c1a33;color:#c7bcff}
+.indicator-badge.type-cve{border-color:#63322e;background:#2b1513;color:#ffb4a8}
 @media(max-width:540px){.watchlist-actions{width:100%}.watchlist-actions select{flex:1}}
+
+/* v0.7.0 Case workspace, reporting and extended indicator filters */
+.case-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.case-card-head .indicator-badge{font-size:8px;line-height:1.4;text-align:right;white-space:normal}
+.case-actions{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:9px;align-items:center}.case-actions .text-button{padding:4px 3px}
+.text-button.danger{color:#ff9b8c}.text-button.danger:hover{color:#ffb8ad}
+.case-details{margin-top:10px;border-top:1px solid var(--border);padding-top:10px}.case-details .empty-state{padding:14px;border:0;background:transparent}
+.case-indicator-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.case-indicator-list li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:11px;line-height:1.55;overflow-wrap:anywhere}.case-indicator-list code{font-family:'DM Mono',monospace;color:var(--text)}
+.watchlist-actions input{background:#050a06;color:var(--text);border:1px solid var(--border);border-radius:7px;padding:7px 9px;font-size:11px;min-width:170px;flex:1 1 170px;max-width:260px}
+.watchlist-actions select{background:#050a06;border-color:var(--border)}
+.indicator-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.indicator-edit-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}.indicator-edit-form input{flex:1 1 180px;min-width:0;background:#050a06;border:1px solid var(--border);border-radius:7px;color:var(--text);padding:8px 10px;font:11px 'DM Mono',monospace}.indicator-edit-form .primary{padding:8px 10px;font-size:10px}
+.case-form .form-footer{flex-wrap:wrap}.case-form .form-footer .primary{margin-left:auto}
+@media(max-width:540px){.watchlist-actions input{max-width:none;flex-basis:100%}.case-actions{width:100%}}

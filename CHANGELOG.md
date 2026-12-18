@@ -2,6 +2,43 @@
 
 Notable changes to OMNITRACE are documented here.
 
+## 0.7.0 - Case workspace, reports and passive enrichment
+
+### Added
+
+- **Case workspace:** `GET /api/cases/{id}` returns the case with linked
+  indicators and type summary; `PATCH /api/cases/{id}` updates title/notes;
+  `DELETE /api/cases/{id}` removes the case while keeping linked indicators in
+  the watchlist and detaching them portably across SQLite and PostgreSQL.
+- Case list responses include `indicator_count`.
+- **Case reports:** `GET /api/cases/{id}/report` returns JSON or Markdown
+  (`?format=markdown`) with case metadata, linked indicators, type summary,
+  generation time, and explicit limitations. Browser download buttons included.
+- **Domain RDAP enrichment:** `POST /api/intel/domain-rdap` retrieves bounded
+  public registration metadata (entities, events, nameservers, statuses, DNSSEC
+  signing flag).
+- **Email authentication check:** `POST /api/intel/mail-auth` summarizes public
+  SPF and DMARC TXT policies with parsed `all` qualifier and DMARC
+  `p`/`sp`/`pct` fields.
+- **Extended indicator classification:** locally classifies CIDR ranges, ASN
+  numbers, MAC addresses, and CVE IDs; supported by bulk triage, watchlist
+  filters, badges, and exports.
+- **Indicator updates:** `PATCH /api/indicators/{id}` edits notes, moves an
+  indicator between cases, or detaches it (`case_id: null`). Conflicting moves
+  return `409 Conflict`.
+- Watchlist UI: text search, case filter, inline note editing, and delete
+  confirmation.
+- Case cards now show linked indicator counts with expandable linked-indicator
+  lists and edit/delete/report actions.
+- Added 10 backend tests covering the new APIs and classifier types.
+
+### Changed
+
+- Bumped application, package, frontend asset, documentation, and preview
+  versions to `0.7.0`.
+- Database wording in the UI is now backend-agnostic (SQLite or PostgreSQL).
+- OSINT output links now also surface `source_url` and `cve_url` values.
+
 ## 0.6.0 - Indicator Watchlist and hardening
 
 ### Added
