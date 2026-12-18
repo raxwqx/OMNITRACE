@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/assets/omnitrace-preview.svg" alt="OMNITRACE karanlık istihbarat çalışma alanı önizlemesi" width="100%" />
+  <img src="docs/assets/omnitrace-preview.png" alt="OMNITRACE v0.7.1 genel bakış çalışma alanı ekran görüntüsü" width="100%" />
   <br />
   <h1>OMNITRACE</h1>
   <p><strong>Açık Kaynak İstihbarat ve Siber İnceleme Çalışma Alanı</strong></p>
@@ -405,7 +405,7 @@ OMNITRACE/
 │   ├── styles.css                # Koyu Matrix esintili tema
 │   └── app.js                    # Gezinme ve tarayıcı-yerel araçlar
 ├── docs/assets/
-│   └── omnitrace-preview.svg     # README arayüz illüstrasyonu
+│   └── omnitrace-preview.png     # README arayüz ekran görüntüsü
 ├── .github/workflows/tests.yml   # CI matrisi
 ├── .github/dependabot.yml        # Bağımlılık güncellemeleri
 ├── Dockerfile
