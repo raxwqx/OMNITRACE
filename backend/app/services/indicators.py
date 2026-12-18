@@ -12,6 +12,10 @@ MAX_VALUE_LENGTH = 2048
 MAX_NOTE_LENGTH = 2000
 
 
+class IndicatorConflictError(ValueError):
+    """Raised when an update would create a duplicate indicator in the target case."""
+
+
 def _clean_value(value: str) -> str:
     cleaned = (value or "").strip()
     if not cleaned:
@@ -98,6 +102,46 @@ def list_indicators(
             {**serialize_indicator(row, case_title), "duplicate": False}
             for row, case_title in session.execute(query).all()
         ]
+
+
+def update_indicator(indicator_id: int, changes: dict) -> dict | None:
+    """Update an indicator's note and/or case link. Explicit null case_id detaches it."""
+    allowed = {"note", "case_id"}
+    changes = {key: value for key, value in changes.items() if key in allowed}
+    if not changes or ("case_id" not in changes and changes.get("note") is None):
+        raise ValueError("Provide note or case_id to update.")
+
+    with SessionLocal() as session:
+        row = session.get(Indicator, indicator_id)
+        if row is None:
+            return None
+        case_title = None
+        if "note" in changes:
+            row.note = _clean_note(changes["note"] or "")
+        if "case_id" in changes:
+            target_case_id = changes["case_id"]
+            if target_case_id is not None:
+                case = session.get(Case, target_case_id)
+                if case is None:
+                    raise ValueError("Case not found.")
+                case_title = case.title
+            duplicate_query = select(Indicator).where(
+                func.lower(Indicator.value) == row.value.casefold(),
+                Indicator.id != row.id,
+            )
+            if target_case_id is None:
+                duplicate_query = duplicate_query.where(Indicator.case_id.is_(None))
+            else:
+                duplicate_query = duplicate_query.where(Indicator.case_id == target_case_id)
+            if session.scalars(duplicate_query).first() is not None:
+                raise IndicatorConflictError("This indicator already exists in the target case.")
+            row.case_id = target_case_id
+        elif row.case_id is not None:
+            case = session.get(Case, row.case_id)
+            case_title = case.title if case is not None else None
+        session.commit()
+        session.refresh(row)
+        return {**serialize_indicator(row, case_title), "duplicate": False}
 
 
 def indicator_summary(items: list[dict]) -> dict:

@@ -32,14 +32,14 @@ def test_frontend_contains_matrix_intro_and_cache_busted_assets():
     html = response.text
     assert 'id="system-intro"' in html
     assert 'id="matrix-canvas"' in html
-    assert 'app.js?v=0.6.0' in html
-    assert 'styles.css?v=0.6.0' in html
-    assert 'v0.6.0' in html
+    assert 'app.js?v=0.7.0' in html
+    assert 'styles.css?v=0.7.0' in html
+    assert 'v0.7.0' in html
 
 
 def test_static_assets_are_served():
-    css = client.get("/static/styles.css?v=0.6.0")
-    js = client.get("/static/app.js?v=0.6.0")
+    css = client.get("/static/styles.css?v=0.7.0")
+    js = client.get("/static/app.js?v=0.7.0")
     assert css.status_code == 200 and ".system-intro" in css.text
     assert js.status_code == 200 and "matrix-canvas" in js.text
     assert "Always play on a fresh page load" in js.text
@@ -51,7 +51,7 @@ def test_static_assets_are_served():
 def test_health_reports_current_version():
     response = client.get("/api/health")
     assert response.status_code == 200
-    assert response.json()["version"] == "0.6.0"
+    assert response.json()["version"] == "0.7.0"
 
 
 def test_analyst_lab_and_settings_are_present():
@@ -67,8 +67,13 @@ def test_analyst_lab_and_settings_are_present():
         "indicator-note", "indicator-case", "indicator-filter",
         "indicator-summary", "indicator-list", "indicator-export-json",
         "indicator-export-csv", "refresh-indicators",
+        "intel-domain-rdap", "intel-mail-auth", "case-submit", "case-cancel",
+        "indicator-search", "indicator-case-filter",
     ):
         assert feature_id in html
+    assert 'data-endpoint="domain-rdap"' in html
+    assert 'data-endpoint="mail-auth"' in html
+    assert 'value="cidr"' in html and 'value="cve"' in html
 
 def test_case_rejects_blank_title():
     response = client.post("/api/cases", json={"title": "   ", "notes": "test"})

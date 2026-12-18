@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "omnitrace"
-version = "0.6.0"
+version = "0.7.0"
 description = "Modular public-source OSINT investigation workspace"
 readme = "README.md"
 license = { text = "MIT" }

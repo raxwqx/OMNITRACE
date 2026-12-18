@@ -5,7 +5,7 @@
   <p><strong>Open-Source Intelligence & Cyber Investigation Workspace</strong></p>
   <p>Follow public signals. Organize leads. Preserve context. Keep conclusions evidence-led.</p>
   <p>
-    <a href="https://github.com/raxwqx/OMNITRACE"><img src="https://img.shields.io/badge/version-0.6.0-9cffb5?style=for-the-badge&labelColor=101713" alt="Version 0.6.0" /></a>
+    <a href="https://github.com/raxwqx/OMNITRACE"><img src="https://img.shields.io/badge/version-0.7.0-9cffb5?style=for-the-badge&labelColor=101713" alt="Version 0.7.0" /></a>
     <img src="https://img.shields.io/badge/Python-3.11%2B-9bdcff?style=for-the-badge&logo=python&logoColor=white&labelColor=101713" alt="Python 3.11 or newer" />
     <img src="https://img.shields.io/badge/FastAPI-API-9cffb5?style=for-the-badge&logo=fastapi&logoColor=white&labelColor=101713" alt="FastAPI" />
     <img src="https://img.shields.io/badge/UI-Turkish%20%2F%20English-c5a6ff?style=for-the-badge&labelColor=101713" alt="Turkish and English UI" />
@@ -25,7 +25,7 @@
 
 OMNITRACE is a modular starter workspace for **authorized, public-source OSINT research**. It brings identity leads, IP and domain context, indicator triage, analyst utilities, and investigation notes into one bilingual interface. The goal is not to magically identify people; it is to help analysts structure leads, record context, and keep uncertainty visible.
 
-**Current release:** `v0.6.0` · **Platform:** local-first web application · **Backend:** FastAPI · **Database:** SQLite by default, PostgreSQL supported
+**Current release:** `v0.7.0` · **Platform:** local-first web application · **Backend:** FastAPI · **Database:** SQLite by default, PostgreSQL supported
 
 ---
 
@@ -70,16 +70,18 @@ OSINT work can get scattered across browser tabs, terminal commands, text files,
 | **Identity Intelligence** | Generates candidate public-profile URLs from a fixed provider registry; supports platform selection and recent search history. | URLs are not automatically checked. Username similarity does not establish identity. |
 | **IP Intelligence** | Validates IPv4/IPv6 and classifies global, private, loopback, and reserved ranges; links to public RDAP records. | No guaranteed geolocation, ownership, reputation, or safety verdict. |
 | **Domain & DNS** | Bounded A, AAAA, MX, NS, and TXT lookups, with RDAP and Certificate Transparency search links. | DNS needs network access and may time out or return no records. |
+| **Domain Registry (RDAP)** | Retrieves bounded public RDAP registration metadata for a domain: registrar entities, events, nameservers, statuses, and DNSSEC signing flag. | Registry records may be redacted, stale, or incomplete; they do not prove who operates a site. |
+| **Email authentication (SPF/DMARC)** | Summarizes public SPF and DMARC TXT policies for a domain, including the SPF `all` qualifier and DMARC `p`/`sp`/`pct` values. | Self-published DNS policies do not by themselves prove sender legitimacy or domain security. |
 | **Passive subdomain discovery** | Uses public Certificate Transparency records to discover certificate-listed names. | Does not probe discovered hosts. Public records may be incomplete or stale. |
 | **Email domain check** | Validates email syntax and checks whether the domain publishes public MX records. | Does not verify a mailbox or prove that a person controls it. |
 | **URL inspector** | Parses HTTP(S) URL components locally and highlights basic indicators. | The submitted URL is not fetched by this tool. |
 | **Hash identifier** | Recognizes common hexadecimal digest lengths and offers optional external lookup links. | Length-based algorithm identification can be ambiguous; reputation is not queried automatically. |
-| **Bulk IOC triage** | Classifies and deduplicates up to 100 IPs, domains, URLs, email addresses, and common hashes. | Classification is a helper, not a threat verdict. |
-| **Indicator Watchlist** | Saves IPs, domains, URLs, email addresses, and hashes with an automatic type, an optional note, and an optional case link. Supports case filtering, duplicate detection, and JSON/CSV export. | A saved value is a local record, not a verdict. A case link is organizational context, not evidence of involvement. |
-| **Investigation notebook** | Stores investigation titles, scope, and notes in the configured database. | Current starter is not a multi-user case-management service. |
+| **Bulk IOC triage** | Classifies and deduplicates up to 100 IPs, CIDRs, ASNs, MACs, CVEs, domains, URLs, email addresses, and common hashes. | Classification is a helper, not a threat verdict. |
+| **Indicator Watchlist** | Saves IPs, CIDRs, ASNs, MACs, CVEs, domains, URLs, email addresses, and hashes with an automatic type, note, and optional case link. Supports type/case/text filtering, inline note editing, duplicate detection, and JSON/CSV export. | A saved value is a local record, not a verdict. A case link is organizational context, not evidence of involvement. |
+| **Investigation workspace** | Create, inspect, edit, and delete cases; see linked indicators; download per-case JSON or Markdown reports with scope, indicators, type summary, and limitations. | Reports aggregate analyst-entered data; they are not automated verification or a multi-user service. |
 | **Analyst Lab** | Ten browser-local utilities for preparing and organizing data. | Outputs still need analyst review and corroboration. |
 | **Workspace settings** | Matrix green, cyber blue, signal purple, or amber accents; compact layout and motion preference. | Preferences are stored in the current browser. |
-| **Exports** | Identity results as JSON/CSV, copied candidate URLs, timestamped quick reports, and the indicator watchlist as JSON/CSV. | Exported leads and indicators retain their unverified status. |
+| **Exports** | Identity results as JSON/CSV, copied candidate URLs, case reports as JSON/Markdown, timestamped quick reports, and the indicator watchlist as JSON/CSV. | Exported leads and indicators retain their unverified status. |
 
 ### Analyst Lab: 10 local-first utilities
 
@@ -99,16 +101,15 @@ OSINT work can get scattered across browser tabs, terminal commands, text files,
 
 </details>
 
-### What's new in v0.6.0
+### What's new in v0.7.0
 
-- **Indicator Watchlist:** save IPs, domains, URLs, email addresses, and hashes with automatic type classification, a note, and an optional case link. The same value is not duplicated within one case, but may be tracked separately under different cases.
-- **Case filtering and type summary:** review saved indicators per case, filter by type, and see the total and per-type counts.
-- **JSON/CSV export:** download the watchlist for a report, spreadsheet, or hand-off.
-- **Fixed:** `/api/cases` no longer runs the same list query twice per request.
-- **Fixed:** usernames containing only dots, underscores, or hyphens are rejected.
-- **Fixed:** case notes and indicator values are trimmed consistently; indicator validation lives in one place.
-- **Fixed:** unused imports and variables were removed, and the provider User-Agent now reports the real version.
-- **Hardening:** complete MIT license, Dependabot, `SECURITY.md`, and a pip-cached CI matrix (Python 3.11–3.13).
+- **Case workspace:** case detail endpoints return linked indicators and summary counts; cases can be edited and deleted. Deleting a case keeps linked indicators in the watchlist and detaches them portably across SQLite and PostgreSQL.
+- **Case reports:** download JSON or Markdown reports per case. Reports combine scope notes, linked indicators, type summaries, generation time, and explicit limitations.
+- **Domain RDAP enrichment:** bounded lookup of public domain registration metadata, including registrar entities, events, nameservers, statuses, and DNSSEC signing flag.
+- **SPF/DMARC check:** passive DNS summarization of public SPF and DMARC TXT policies with parsed `all` qualifier and DMARC policy fields.
+- **Extended indicator types:** classify CIDR ranges, ASN numbers, MAC addresses, and CVE IDs locally; use them in bulk triage, the watchlist, filters, and exports.
+- **Watchlist improvements:** inline note editing, text search, case filter, delete confirmation, and safe case moves that prevent duplicates in the target case (`409 Conflict`).
+- **UI hardening:** case cards show linked indicator counts and expandable linked-indicator lists; database wording is now backend-agnostic.
 
 ## 🖥️ Screens and modules
 
@@ -118,9 +119,9 @@ The interface uses a dark, Matrix-inspired theme with acid-green accents. The st
 |---|---|
 | **Overview** | High-level workspace snapshot and module entry points. |
 | **Identity Intelligence** | Build candidate profile links across supported platforms and export the result list. |
-| **OSINT Toolkit** | Inspect IPs, domains, email domains, URLs, hashes, and bulk indicators. |
-| **Investigations** | Keep case scope and research notes together. |
-| **Indicator Watchlist** | Save indicators with a type, note, and optional case; filter, export, and remove entries. |
+| **OSINT Toolkit** | Inspect IPs, domains, DNS/RDAP, SPF/DMARC policies, email domains, URLs, hashes, and bulk indicators. |
+| **Investigations** | Create, edit, delete, and inspect cases; view linked indicators; download JSON or Markdown case reports. |
+| **Indicator Watchlist** | Save indicators with a type, note, and optional case; filter by type/case/text, edit notes, export, and remove entries. |
 | **Analyst Lab** | Run ten small local-first data preparation utilities in the browser. |
 | **Settings** | Switch language and adjust visual preferences. |
 
@@ -134,7 +135,7 @@ flowchart TD
     B --> E[Investigation API]
     B --> L[Indicator Watchlist API]
     C --> F[Provider registry<br/>candidate URLs]
-    D --> G[IP parsing · DNS · RDAP links<br/>CT search · IOC triage]
+    D --> G[IP/CIDR/ASN/MAC/CVE · DNS · RDAP<br/>SPF/DMARC · CT search · IOC triage]
     E --> H[SQLAlchemy persistence]
     L --> H
     H --> I[(SQLite local default)]
@@ -263,6 +264,20 @@ curl -X POST http://127.0.0.1:8000/api/intel/domain \
   -d '{"value":"example.org"}'
 ```
 
+### Domain registry (RDAP) and mail authentication
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/intel/domain-rdap \
+  -H 'Content-Type: application/json' \
+  -d '{"value":"example.org"}'
+
+curl -X POST http://127.0.0.1:8000/api/intel/mail-auth \
+  -H 'Content-Type: application/json' \
+  -d '{"value":"example.org"}'
+```
+
+Both endpoints are passive and bounded. Domain RDAP fetches public registry metadata; mail authentication summarizes self-published SPF and DMARC TXT records.
+
 ### Parse a URL locally
 
 ```bash
@@ -278,7 +293,7 @@ The URL parser inspects the supplied string. It does not request the destination
 ```bash
 curl -X POST http://127.0.0.1:8000/api/intel/batch \
   -H 'Content-Type: application/json' \
-  -d '{"indicators":["8.8.8.8","example.org","https://example.org","d41d8cd98f00b204e9800998ecf8427e"]}'
+  -d '{"indicators":["8.8.8.8","10.0.0.0/8","AS15169","CVE-2021-44228","example.org","https://example.org","d41d8cd98f00b204e9800998ecf8427e"]}'
 ```
 
 ### Indicator watchlist
@@ -295,21 +310,41 @@ curl 'http://127.0.0.1:8000/api/indicators?indicator_type=ip'
 # Indicators attached to one case
 curl 'http://127.0.0.1:8000/api/indicators?case_id=1'
 
+# Update a note or move/detach an indicator (case_id: null detaches)
+curl -X PATCH http://127.0.0.1:8000/api/indicators/1 \
+  -H 'Content-Type: application/json' \
+  -d '{"note":"Reviewed context","case_id":1}'
+
 # Remove an entry
 curl -X DELETE http://127.0.0.1:8000/api/indicators/1
 ```
 
-Saving an indicator is a local database write. No network request is made for the indicator value, and a `duplicate` flag in the response marks values already tracked for that case.
+Saving an indicator is a local database write. No network request is made for the indicator value, and a `duplicate` flag in the response marks values already tracked for that case. Moving an indicator into a case that already contains the same value returns `409 Conflict`.
 
-### Create and list investigation notes
+### Investigation workspace and reports
 
 ```bash
+# Create and list cases
 curl -X POST http://127.0.0.1:8000/api/cases \
   -H 'Content-Type: application/json' \
   -d '{"title":"Authorized OSINT exercise","notes":"Scope and authorization recorded."}'
 
 curl http://127.0.0.1:8000/api/cases
+
+# Case detail with linked indicators, update, report, and delete
+curl http://127.0.0.1:8000/api/cases/1
+
+curl -X PATCH http://127.0.0.1:8000/api/cases/1 \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Updated title","notes":"Updated scope notes"}'
+
+curl 'http://127.0.0.1:8000/api/cases/1/report?format=markdown'
+curl 'http://127.0.0.1:8000/api/cases/1/report?format=json'
+
+curl -X DELETE http://127.0.0.1:8000/api/cases/1
 ```
+
+Deleting a case keeps its linked indicators on the watchlist without a case attachment.
 
 For the full interactive schema, visit <http://127.0.0.1:8000/docs>.
 
@@ -337,9 +372,9 @@ OMNITRACE/
 │   ├── app/
 │   │   ├── api/
 │   │   │   ├── identity.py       # Identity candidate search API
-│   │   │   ├── cases.py          # Investigation notebook API
-│   │   │   ├── indicators.py     # Indicator watchlist API
-│   │   │   └── intel.py          # IP, DNS, email, URL, hash, bulk IOC
+│   │   │   ├── cases.py          # Case workspace, detail, reports, delete
+│   │   │   ├── indicators.py     # Indicator watchlist create/list/update/delete
+│   │   │   └── intel.py          # IP/DNS/RDAP/SPF-DMARC/email/URL/hash/bulk IOC
 │   │   ├── core/                 # App configuration
 │   │   ├── models/               # Request/response schemas and DB models
 │   │   ├── services/             # Identity, case, and indicator services
@@ -393,8 +428,8 @@ OMNITRACE is a research starter, **not yet a hardened multi-user public service*
 
 Planned work, subject to design and testing:
 
-- **v0.7:** database migrations, authentication, and user-scoped investigations.
-- **v0.7+:** evidence graph, timeline, and richer HTML/JSON reports.
+- **v0.8:** database migrations, authentication, and user-scoped investigations.
+- **v0.8+:** evidence graph, timeline, and richer HTML/JSON reports with provenance records.
 - **Future adapters:** opt-in threat-intelligence integrations with explicit API keys, source provenance, and rate-limit handling.
 - **v1.0:** deployment hardening, integration tests, and operational documentation.
 
@@ -418,6 +453,6 @@ Released under the [MIT License](LICENSE).
 
 <div align="center">
   <strong>OMNITRACE</strong><br />
-  <sub>Built for responsible public-source research · v0.6.0</sub><br />
+  <sub>Built for responsible public-source research · v0.7.0</sub><br />
   <sub>TR / EN · Local-first · Evidence-aware</sub>
 </div>

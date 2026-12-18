@@ -89,6 +89,8 @@ let toastTimer;
 let currentLanguage = (() => { try { return localStorage.getItem("omnitrace-language") || "tr"; } catch (_) { return "tr"; } })();
 let platformsInitialized = false;
 let lastIdentityData = null;
+let editingCaseId = null;
+let casesCache = [];
 
 const translations = {
   en: {
@@ -113,25 +115,30 @@ const translations = {
     identityWarning: "ⓘ Links have not been checked. An identical username on two services does not establish that the accounts belong to the same person.",
     casesEyebrow: "INVESTIGATION WORKSPACE / 02", caseIntro: "Keep a clear record of investigation scope, authorization and notes.",
     caseTitle: "Case title", notes: "Notes", notesOptional: "Optional, max 5000 characters", savedSQLite: "Saved to this instance's configured database.",
-    createCase: "Create case +", yourWork: "YOUR WORK", savedInvestigations: "Saved investigations", refresh: "Refresh", loadingCases: "Loading cases…",
-    footerResponsible: "OMNITRACE / BUILT FOR RESPONSIBLE RESEARCH", footerPublicSources: "Public sources only · v0.6.0",
+    createCase: "Create case +", saveCase: "Update case", cancel: "Cancel", editCase: "Edit", deleteCase: "Delete", yourWork: "YOUR WORK", savedInvestigations: "Saved investigations", refresh: "Refresh", loadingCases: "Loading cases…",
+    viewIndicators: "Linked indicators", hideIndicators: "Hide indicators", noCaseIndicators: "No indicators linked to this case yet.", caseIndicatorCount: "{count} linked indicators", reportMarkdown: "Markdown report ↓", reportJson: "JSON report ↓", loadingDetails: "Loading details…",
+    footerResponsible: "OMNITRACE / BUILT FOR RESPONSIBLE RESEARCH", footerPublicSources: "Public sources only · v0.7.0",
     usernamePlaceholder: "example_user", caseTitlePlaceholder: "e.g. Authorized lab exercise", notesPlaceholder: "Scope, objective, source notes…",
     apiOnline: "API online", apiUnavailable: "API unavailable", platformLoadError: "Could not load platform list: {error}",
     selectPlatform: "Select at least one platform.", preparing: "Preparing…", resultCount: "{count} candidates",
     generated: "Generated {count} candidate links for \"{query}\". No profiles were automatically verified.",
     searchFailed: "Search failed: {error}", caseSaved: "Investigation case saved.", caseSaveFailed: "Could not save case: {error}",
+    caseUpdated: "Case updated.", caseUpdateFailed: "Could not update case: {error}", caseDeleted: "Case removed. Linked indicators were kept without a case.", caseDeleteFailed: "Could not remove case: {error}",
+    deleteCaseConfirm: "Remove this case? Linked indicators will be kept without a case.", caseDetailFailed: "Could not load case details: {error}", reportFailed: "Could not build report: {error}",
     noCases: "No cases yet. Create your first investigation above.", noNotes: "No notes added.", casesLoadFailed: "Could not load cases: {error}",
     notChecked: "NOT CHECKED", results: "{count} results", exportJson: "Export JSON ↓", exportCsv: "Export CSV ↓", copyLinks: "Copy links",
     recentActivity: "RECENT ACTIVITY", recentIdentitySearches: "Recent identity searches", loadingHistory: "Loading search history…", noHistory: "No identity searches recorded yet.",
     historyLoadFailed: "Could not load search history: {error}", historyCount: "{count} candidate links", copiedLinks: "Candidate links copied.", copyFailed: "Could not copy links: {error}",
-    osintTools: "OSINT Toolkit", osintToolsDescription: "Inspect IPs, domains, email syntax, URLs, hashes and bulk indicators.",
+    osintTools: "OSINT Toolkit", osintToolsDescription: "Inspect IPs, domains, DNS/RDAP, email authentication, URLs, hashes and bulk indicators.",
     intelEyebrow: "OSINT TOOLKIT / 02", intelIntro: "Passive utilities for public indicators. Network lookups are bounded; URLs are never fetched by the URL analyzer.",
     ipRdapTitle: "IP Network Registry", ipRdapDesc: "Retrieve public RDAP allocation and registry metadata for a global IP.", subdomainTitle: "Passive Subdomain Discovery", subdomainDesc: "Collect names from public certificate-transparency records without probing hosts.", enrich: "Enrich", discover: "Discover", ipIntel: "IP Intelligence", ipDesc: "Classify IPv4/IPv6 and open its public RDAP record.", ipAddress: "IP address",
     domainIntel: "Domain & DNS", domainDesc: "Query public A, AAAA, MX, NS and TXT records.", domainName: "Domain name",
+    domainRdapTitle: "Domain Registry (RDAP)", domainRdapDesc: "Retrieve public domain registration and registrar metadata.",
+    mailAuthTitle: "Email Authentication (SPF/DMARC)", mailAuthDesc: "Summarize public SPF and DMARC TXT policies for a domain.",
     emailIntel: "Email Domain Check", emailDesc: "Check address syntax and public MX records, not mailbox existence.", emailAddress: "Email address",
     urlIntel: "URL Inspector", urlDesc: "Parse scheme, host, port and query indicators locally.", urlAddress: "HTTP(S) URL",
     hashIntel: "Hash Identifier", hashDesc: "Identify common digest-length candidates and provide public lookup links.", fileHash: "File hash", identifyHash: "Identify hash",
-    batchIntel: "Bulk IOC Triage", batchDesc: "Classify up to 100 IPs, domains, URLs, email addresses or hashes.", onePerLine: "One indicator per line", triage: "Triage indicators",
+    batchIntel: "Bulk IOC Triage", batchDesc: "Classify up to 100 IPs, CIDRs, ASNs, MACs, CVEs, domains, URLs, email addresses or hashes.", onePerLine: "One indicator per line", triage: "Triage indicators",
     analyze: "Analyze", lookup: "Look up", inspect: "Inspect", analysisOutput: "ANALYSIS OUTPUT", latestResult: "Latest result", copyOutput: "Copy output",
     intelSafety: "Passive-first: this toolkit does not scan ports, exploit systems, fetch arbitrary URLs, verify email mailboxes, or infer a person's identity. Use only for lawful research.",
     intelDone: "Analysis complete.", intelFailed: "Analysis failed: {error}", outputCopied: "Analysis output copied.",
@@ -139,15 +146,16 @@ const translations = {
     iocExtractTitle: "01 / IOC Extractor", iocExtractDesc: "Extract likely IPs, domains, URLs, emails and hashes from pasted text.", extractIndicators: "Extract indicators", defangTitle: "02 / Defang & Refang", defangDesc: "Make indicators safer to share, or restore their standard spelling.", defangOption: "Defang", refangOption: "Refang", transform: "Transform", base64Title: "03 / Base64 utility", base64Desc: "Encode or decode text locally using UTF-8 support.", encode: "Encode", decode: "Decode", runTool: "Run utility", urlCodecTitle: "04 / URL codec", urlCodecDesc: "Encode or decode URL components without visiting a URL.", shaTitle: "05 / SHA-256 text digest", shaDesc: "Calculate a SHA-256 digest of text locally. This does not hash a file.", calculateHash: "Calculate SHA-256", timestampTitle: "06 / Timestamp converter", timestampDesc: "Convert Unix seconds or milliseconds into a readable UTC date.", convertTime: "Convert timestamp", cidrTitle: "07 / IPv4 CIDR calculator", cidrDesc: "Calculate network, broadcast and usable host count locally.", calculateNetwork: "Calculate network", sourceScoreTitle: "08 / Source assessment", sourceScoreDesc: "A transparent checklist to assess source quality, not a truth detector.", sourcePrimary: "Primary source or original record", sourceCorroborated: "Independently corroborated", sourceRecent: "Date and context are clear", sourceMethod: "Collection method is documented", sourceBias: "Potential bias and limitations noted", assessSource: "Assess source", relationshipTitle: "09 / Relationship mapper", relationshipDesc: "Record a simple lead relationship in a readable, exportable format.", addRelationship: "Add relationship", reportTitle: "10 / Quick report builder", reportDesc: "Create a timestamped research note and export it as a text report.", buildReport: "Build report", downloadReport: "Download report", labNotice: "These helpers run locally in the browser. Extracted indicators and relationship notes are leads, not verified facts. Avoid pasting passwords, private records or sensitive personal data.", settingsEyebrow: "WORKSPACE / PREFERENCES", settingsTitle: "Workspace settings", settingsIntro: "Personalize the accent, density and motion preferences for this browser.", appearanceTitle: "Appearance", accentColor: "Accent color", compactMode: "Compact layout", disableMotion: "Disable extra animations", saveSettings: "Save preferences", settingsLocal: "Preferences are saved in this browser only.",
     sourceAssessmentResult: "Source assessment: {score}/5 checks completed. This is a process checklist, not a credibility verdict.", indicatorsFound: "Extracted {count} unique indicators.", noIndicators: "No likely indicators found.", copied: "Copied to clipboard.", relationshipAdded: "Relationship added.", reportBuilt: "Report built.", settingsSaved: "Preferences saved.", invalidInput: "Please check the input and try again.", networkInvalid: "Enter a valid IPv4 CIDR such as 192.0.2.0/24.",
     watchlist: "Indicator Watchlist", watchlistEyebrow: "INDICATOR REGISTRY / 03", watchlistTitle: "Indicator Watchlist",
-    watchlistIntro: "Save IPs, domains, URLs, email addresses and hashes with their type, a note, and an optional case. Duplicates are detected locally.",
-    indicatorValue: "Indicator", indicatorValueHint: "IP, domain, URL, email address or hash", indicatorNote: "Note", indicatorNoteHint: "Optional context",
+    watchlistIntro: "Save IPs, CIDRs, ASNs, MACs, CVEs, domains, URLs, email addresses and hashes with their type, a note, and an optional case. Duplicates are detected locally.",
+    indicatorValue: "Indicator", indicatorValueHint: "IP, CIDR, ASN, MAC, CVE, domain, URL, email address or hash", indicatorNote: "Note", indicatorNoteHint: "Optional context",
     indicatorCase: "Attach to case (optional)", noCase: "No case", indicatorSavedNote: "Saved locally with automatic type classification. No network request is made.",
     addIndicator: "Add indicator +", watchlistRegistry: "REGISTRY", savedIndicators: "Saved indicators", allTypes: "All types",
     indicatorExportCsv: "Export CSV ↓", loadingIndicators: "Loading indicators…", indicatorEmpty: "No indicators saved yet. Add your first indicator above.",
     indicatorAdded: "Indicator saved.", indicatorDuplicate: "This indicator is already on the watchlist for this case.", indicatorAddFailed: "Could not save indicator: {error}",
     indicatorDeleted: "Indicator removed.", indicatorDeleteFailed: "Could not remove indicator: {error}", indicatorLoadFailed: "Could not load indicators: {error}",
-    deleteIndicator: "Remove", indicatorNoCaseLabel: "No case attached", indicatorSummaryTotal: "TOTAL INDICATORS", indicatorSummaryTypes: "{count} types recorded",
-    indicatorAttached: "Case: {case}", typeIp: "IP", typeDomain: "Domain", typeUrl: "URL", typeEmail: "Email", typeHash: "Hash", typeUnknown: "Unknown",
+    deleteIndicator: "Remove", deleteIndicatorConfirm: "Remove this indicator from the watchlist?", editIndicatorNote: "Edit note", saveNote: "Save note", indicatorUpdated: "Indicator updated.", indicatorUpdateFailed: "Could not update indicator: {error}", indicatorSearchEmpty: "No indicators match these filters.", indicatorSearchPlaceholder: "Search value or note…", allCases: "All cases", noCaseFilter: "No case",
+    indicatorNoCaseLabel: "No case attached", indicatorSummaryTotal: "TOTAL INDICATORS", indicatorSummaryTypes: "{count} types recorded",
+    indicatorAttached: "Case: {case}", typeIp: "IP", typeDomain: "Domain", typeUrl: "URL", typeEmail: "Email", typeHash: "Hash", typeCidr: "CIDR", typeAsn: "ASN", typeMac: "MAC", typeCve: "CVE", typeUnknown: "Unknown",
     socialCategory: "Social", developerCategory: "Developer", creatorCategory: "Creator", professionalCategory: "Professional", manualSearch: "Manual search required"
   },
   tr: {
@@ -171,26 +179,31 @@ const translations = {
     loadingPlatforms: "Platform kataloğu yükleniyor…", researchOutput: "ARAŞTIRMA ÇIKTISI", candidateProfiles: "Olası profiller",
     identityWarning: "ⓘ Bağlantılar kontrol edilmedi. İki hizmette aynı kullanıcı adının bulunması, hesapların aynı kişiye ait olduğunu göstermez.",
     casesEyebrow: "ARAŞTIRMA ÇALIŞMA ALANI / 02", caseIntro: "Araştırmanın kapsamını, yetkilendirmesini ve notlarını açıkça kaydedin.",
-    caseTitle: "Dosya başlığı", notes: "Notlar", notesOptional: "İsteğe bağlı, en fazla 5000 karakter", savedSQLite: "Bu oturumun SQLite veritabanına kaydedilir.",
-    createCase: "Dosya oluştur +", yourWork: "ÇALIŞMALARINIZ", savedInvestigations: "Kaydedilen araştırmalar", refresh: "Yenile", loadingCases: "Dosyalar yükleniyor…",
-    footerResponsible: "OMNITRACE / SORUMLU ARAŞTIRMA İÇİN TASARLANDI", footerPublicSources: "Yalnızca açık kaynaklar · v0.6.0",
+    caseTitle: "Dosya başlığı", notes: "Notlar", notesOptional: "İsteğe bağlı, en fazla 5000 karakter", savedSQLite: "Bu oturumun yapılandırılmış veritabanına kaydedilir.",
+    createCase: "Dosya oluştur +", saveCase: "Dosyayı güncelle", cancel: "İptal", editCase: "Düzenle", deleteCase: "Sil", yourWork: "ÇALIŞMALARINIZ", savedInvestigations: "Kaydedilen araştırmalar", refresh: "Yenile", loadingCases: "Dosyalar yükleniyor…",
+    viewIndicators: "Bağlı göstergeler", hideIndicators: "Göstergeleri gizle", noCaseIndicators: "Bu dosyaya henüz gösterge bağlanmadı.", caseIndicatorCount: "{count} bağlı gösterge", reportMarkdown: "Markdown raporu ↓", reportJson: "JSON raporu ↓", loadingDetails: "Ayrıntılar yükleniyor…",
+    footerResponsible: "OMNITRACE / SORUMLU ARAŞTIRMA İÇİN TASARLANDI", footerPublicSources: "Yalnızca açık kaynaklar · v0.7.0",
     usernamePlaceholder: "ornek_kullanici", caseTitlePlaceholder: "örn. Yetkili laboratuvar çalışması", notesPlaceholder: "Kapsam, amaç, kaynak notları…",
     apiOnline: "API çevrimiçi", apiUnavailable: "API kullanılamıyor", platformLoadError: "Platform listesi yüklenemedi: {error}",
     selectPlatform: "En az bir platform seçin.", preparing: "Hazırlanıyor…", resultCount: "{count} aday",
     generated: "\"{query}\" için {count} olası profil bağlantısı oluşturuldu. Hiçbir profil otomatik olarak doğrulanmadı.",
     searchFailed: "Arama başarısız: {error}", caseSaved: "Araştırma dosyası kaydedildi.", caseSaveFailed: "Dosya kaydedilemedi: {error}",
+    caseUpdated: "Dosya güncellendi.", caseUpdateFailed: "Dosya güncellenemedi: {error}", caseDeleted: "Dosya kaldırıldı. Bağlı göstergeler dosyasız olarak korundu.", caseDeleteFailed: "Dosya kaldırılamadı: {error}",
+    deleteCaseConfirm: "Bu dosya kaldırılsın mı? Bağlı göstergeler dosyasız olarak korunacak.", caseDetailFailed: "Dosya ayrıntıları yüklenemedi: {error}", reportFailed: "Rapor oluşturulamadı: {error}",
     noCases: "Henüz dosya yok. Yukarıdan ilk araştırmanızı oluşturun.", noNotes: "Not eklenmemiş.", casesLoadFailed: "Dosyalar yüklenemedi: {error}",
     notChecked: "KONTROL EDİLMEDİ", results: "{count} sonuç", exportJson: "JSON dışa aktar ↓", exportCsv: "CSV dışa aktar ↓", copyLinks: "Bağlantıları kopyala",
     recentActivity: "SON ETKİNLİKLER", recentIdentitySearches: "Son kimlik araştırmaları", loadingHistory: "Araştırma geçmişi yükleniyor…", noHistory: "Henüz kimlik araştırması kaydedilmedi.",
     historyLoadFailed: "Araştırma geçmişi yüklenemedi: {error}", historyCount: "{count} aday bağlantı", copiedLinks: "Aday bağlantılar kopyalandı.", copyFailed: "Bağlantılar kopyalanamadı: {error}",
-    osintTools: "OSINT Araç Seti", osintToolsDescription: "IP, alan adı, e-posta biçimi, URL, hash ve toplu göstergeleri inceleyin.",
+    osintTools: "OSINT Araç Seti", osintToolsDescription: "IP, alan adı, DNS/RDAP, e-posta kimlik doğrulaması, URL, hash ve toplu göstergeleri inceleyin.",
     intelEyebrow: "OSINT ARAÇ SETİ / 02", intelIntro: "Herkese açık göstergeler için pasif araçlar. Ağ sorguları zaman aşımıyla sınırlandırılır; URL aracı adresi ziyaret etmez.",
     ipRdapTitle: "IP Ağ Kayıt Bilgileri", ipRdapDesc: "Genel erişime açık RDAP tahsis ve kayıt verilerini getirir.", subdomainTitle: "Pasif Alt Alan Adı Keşfi", subdomainDesc: "Sunucuları taramadan herkese açık sertifika şeffaflığı kayıtlarından adları toplar.", enrich: "Zenginleştir", discover: "Keşfet", ipIntel: "IP İstihbaratı", ipDesc: "IPv4/IPv6 adresini sınıflandırın ve herkese açık RDAP kaydına ulaşın.", ipAddress: "IP adresi",
     domainIntel: "Alan Adı ve DNS", domainDesc: "Herkese açık A, AAAA, MX, NS ve TXT kayıtlarını sorgulayın.", domainName: "Alan adı",
+    domainRdapTitle: "Alan Adı Kaydı (RDAP)", domainRdapDesc: "Herkese açık alan adı tescil ve kayıt kuruluşu üst verilerini getirir.",
+    mailAuthTitle: "E-posta Kimlik Doğrulaması (SPF/DMARC)", mailAuthDesc: "Bir alan adının herkese açık SPF ve DMARC TXT ilkelerini özetler.",
     emailIntel: "E-posta Alan Adı Kontrolü", emailDesc: "Adres biçimini ve herkese açık MX kayıtlarını kontrol eder, posta kutusunu doğrulamaz.", emailAddress: "E-posta adresi",
     urlIntel: "URL İnceleyici", urlDesc: "Şema, ana makine, port ve sorgu göstergelerini yerel olarak ayrıştırır.", urlAddress: "HTTP(S) adresi",
     hashIntel: "Hash Tanımlayıcı", hashDesc: "Yaygın özet uzunluklarını sınıflandırır ve herkese açık sorgu bağlantıları sunar.", fileHash: "Dosya hash değeri", identifyHash: "Hash'i tanımla",
-    batchIntel: "Toplu IOC İncelemesi", batchDesc: "En fazla 100 IP, alan adı, URL, e-posta adresi veya hash'i sınıflandırın.", onePerLine: "Her satıra bir gösterge", triage: "Göstergeleri incele",
+    batchIntel: "Toplu IOC İncelemesi", batchDesc: "En fazla 100 IP, CIDR, ASN, MAC, CVE, alan adı, URL, e-posta adresi veya hash'i sınıflandırın.", onePerLine: "Her satıra bir gösterge", triage: "Göstergeleri incele",
     analyze: "Analiz et", lookup: "Sorgula", inspect: "İncele", analysisOutput: "ANALİZ ÇIKTISI", latestResult: "Sonuç", copyOutput: "Çıktıyı kopyala",
     intelSafety: "Önce pasif analiz: bu araç port taramaz, sistemleri istismar etmez, rastgele URL'leri ziyaret etmez, e-posta kutularını doğrulamaz veya kişi kimliği çıkarımı yapmaz. Yalnızca yasal araştırma için kullanın.",
     intelDone: "Analiz tamamlandı.", intelFailed: "Analiz başarısız: {error}", outputCopied: "Analiz çıktısı kopyalandı.",
@@ -198,15 +211,16 @@ const translations = {
     iocExtractTitle: "01 / IOC Çıkarıcı", iocExtractDesc: "Metinden olası IP, alan adı, URL, e-posta ve hash değerlerini çıkarır.", extractIndicators: "Göstergeleri çıkar", defangTitle: "02 / Defang ve Refang", defangDesc: "Göstergeleri paylaşım için güvenli biçime getirir veya standart yazımına döndürür.", defangOption: "Defang (güvenli yazım)", refangOption: "Refang (normal yazım)", transform: "Dönüştür", base64Title: "03 / Base64 aracı", base64Desc: "UTF-8 desteğiyle metni yerel olarak kodlar veya çözer.", encode: "Kodla", decode: "Çöz", runTool: "Aracı çalıştır", urlCodecTitle: "04 / URL kodlayıcı", urlCodecDesc: "Bir adresi ziyaret etmeden URL bileşenlerini kodlar veya çözer.", shaTitle: "05 / SHA-256 metin özeti", shaDesc: "Metnin SHA-256 özetini tarayıcıda hesaplar. Dosya hash'i hesaplamaz.", calculateHash: "SHA-256 hesapla", timestampTitle: "06 / Zaman damgası dönüştürücü", timestampDesc: "Unix saniye veya milisaniyesini okunabilir UTC tarihine çevirir.", convertTime: "Zamanı dönüştür", cidrTitle: "07 / IPv4 CIDR hesaplayıcı", cidrDesc: "Ağ adresi, yayın adresi ve kullanılabilir ana makine sayısını hesaplar.", calculateNetwork: "Ağı hesapla", sourceScoreTitle: "08 / Kaynak değerlendirme", sourceScoreDesc: "Kaynak kalitesi için şeffaf kontrol listesi; doğruluk dedektörü değildir.", sourcePrimary: "Birincil kaynak veya özgün kayıt", sourceCorroborated: "Bağımsız kaynakla doğrulanmış", sourceRecent: "Tarih ve bağlam açık", sourceMethod: "Toplama yöntemi belgelenmiş", sourceBias: "Olası yanlılık ve sınırlamalar not edilmiş", assessSource: "Kaynağı değerlendir", relationshipTitle: "09 / İlişki haritalayıcı", relationshipDesc: "Basit araştırma ilişkilerini okunabilir ve dışa aktarılabilir biçimde kaydeder.", addRelationship: "İlişki ekle", reportTitle: "10 / Hızlı rapor oluşturucu", reportDesc: "Zaman damgalı araştırma notu oluşturur ve metin raporu olarak dışa aktarır.", buildReport: "Raporu oluştur", downloadReport: "Raporu indir", labNotice: "Bu yardımcılar tarayıcıda yerel çalışır. Çıkarılan göstergeler ve ilişki notları doğrulanmış gerçekler değil, araştırma ipuçlarıdır. Parola, özel kayıt veya hassas kişisel veri yapıştırmayın.", settingsEyebrow: "ÇALIŞMA ALANI / TERCİHLER", settingsTitle: "Çalışma alanı ayarları", settingsIntro: "Bu tarayıcı için vurgu rengini, yoğunluğu ve animasyon tercihlerini kişiselleştirin.", appearanceTitle: "Görünüm", accentColor: "Vurgu rengi", compactMode: "Kompakt düzen", disableMotion: "Ek animasyonları kapat", saveSettings: "Tercihleri kaydet", settingsLocal: "Tercihler yalnızca bu tarayıcıda saklanır.",
     sourceAssessmentResult: "Kaynak değerlendirmesi: {score}/5 kontrol tamamlandı. Bu bir süreç kontrol listesidir, güvenilirlik hükmü değildir.", indicatorsFound: "{count} benzersiz gösterge çıkarıldı.", noIndicators: "Olası gösterge bulunamadı.", copied: "Panoya kopyalandı.", relationshipAdded: "İlişki eklendi.", reportBuilt: "Rapor oluşturuldu.", settingsSaved: "Tercihler kaydedildi.", invalidInput: "Girdiyi kontrol edip yeniden deneyin.", networkInvalid: "192.0.2.0/24 gibi geçerli bir IPv4 CIDR girin.",
     watchlist: "Gösterge İzleme Listesi", watchlistEyebrow: "GÖSTERGE KAYIT DEFTERİ / 03", watchlistTitle: "Gösterge İzleme Listesi",
-    watchlistIntro: "IP, alan adı, URL, e-posta adresi ve hash değerlerini türü, notu ve isteğe bağlı dosyasıyla kaydedin. Yinelenenler yerel olarak algılanır.",
-    indicatorValue: "Gösterge", indicatorValueHint: "IP, alan adı, URL, e-posta adresi veya hash", indicatorNote: "Not", indicatorNoteHint: "İsteğe bağlı bağlam",
+    watchlistIntro: "IP, CIDR, ASN, MAC, CVE, alan adı, URL, e-posta adresi ve hash değerlerini türü, notu ve isteğe bağlı dosyasıyla kaydedin. Yinelenenler yerel olarak algılanır.",
+    indicatorValue: "Gösterge", indicatorValueHint: "IP, CIDR, ASN, MAC, CVE, alan adı, URL, e-posta adresi veya hash", indicatorNote: "Not", indicatorNoteHint: "İsteğe bağlı bağlam",
     indicatorCase: "Dosyaya bağla (isteğe bağlı)", noCase: "Dosya yok", indicatorSavedNote: "Otomatik tür sınıflandırmasıyla yerel olarak kaydedilir. Ağ isteği yapılmaz.",
     addIndicator: "Gösterge ekle +", watchlistRegistry: "KAYIT DEFTERİ", savedIndicators: "Kaydedilen göstergeler", allTypes: "Tüm türler",
     indicatorExportCsv: "CSV dışa aktar ↓", loadingIndicators: "Göstergeler yükleniyor…", indicatorEmpty: "Henüz gösterge kaydedilmedi. Yukarıdan ilk göstergenizi ekleyin.",
     indicatorAdded: "Gösterge kaydedildi.", indicatorDuplicate: "Bu gösterge bu dosya için zaten izleme listesinde.", indicatorAddFailed: "Gösterge kaydedilemedi: {error}",
     indicatorDeleted: "Gösterge kaldırıldı.", indicatorDeleteFailed: "Gösterge kaldırılamadı: {error}", indicatorLoadFailed: "Göstergeler yüklenemedi: {error}",
-    deleteIndicator: "Kaldır", indicatorNoCaseLabel: "Dosya bağlı değil", indicatorSummaryTotal: "TOPLAM GÖSTERGE", indicatorSummaryTypes: "{count} tür kayıtlı",
-    indicatorAttached: "Dosya: {case}", typeIp: "IP", typeDomain: "Alan adı", typeUrl: "URL", typeEmail: "E-posta", typeHash: "Hash", typeUnknown: "Bilinmeyen",
+    deleteIndicator: "Kaldır", deleteIndicatorConfirm: "Bu gösterge izleme listesinden kaldırılsın mı?", editIndicatorNote: "Notu düzenle", saveNote: "Notu kaydet", indicatorUpdated: "Gösterge güncellendi.", indicatorUpdateFailed: "Gösterge güncellenemedi: {error}", indicatorSearchEmpty: "Bu filtrelerle eşleşen gösterge yok.", indicatorSearchPlaceholder: "Değer veya not ara…", allCases: "Tüm dosyalar", noCaseFilter: "Dosyasız",
+    indicatorNoCaseLabel: "Dosya bağlı değil", indicatorSummaryTotal: "TOPLAM GÖSTERGE", indicatorSummaryTypes: "{count} tür kayıtlı",
+    indicatorAttached: "Dosya: {case}", typeIp: "IP", typeDomain: "Alan adı", typeUrl: "URL", typeEmail: "E-posta", typeHash: "Hash", typeCidr: "CIDR", typeAsn: "ASN", typeMac: "MAC", typeCve: "CVE", typeUnknown: "Bilinmeyen",
     socialCategory: "Sosyal", developerCategory: "Geliştirici", creatorCategory: "İçerik üretici", professionalCategory: "Profesyonel", manualSearch: "Elle arama gerekli"
   }
 };
@@ -225,6 +239,7 @@ function applyLanguage() {
   const activeView = $('.nav-item.active')?.dataset.view || 'overview';
   const titleKeys = { overview: 'overview', identity: 'identity', intel: 'osintTools', cases: 'investigations', watchlist: 'watchlist', lab: 'analystLab', settings: 'settings' };
   $('#page-title').textContent = t(titleKeys[activeView] || 'overview');
+  if ($('#case-submit')) $('#case-submit').textContent = t(editingCaseId ? 'saveCase' : 'createCase');
   if (providers.length) renderPlatformOptions();
   if ($('#identity-results') && !$('#identity-results').classList.contains('hidden')) {
     $$('.not-checked').forEach(el => el.textContent = t('notChecked'));
@@ -413,24 +428,122 @@ async function loadIdentityHistory() {
   }
 }
 
+function resetCaseForm() {
+  editingCaseId = null;
+  $('#case-form')?.reset();
+  if ($('#case-submit')) $('#case-submit').textContent = t('createCase');
+  $('#case-cancel')?.classList.add('hidden');
+}
+$('#case-cancel')?.addEventListener('click', resetCaseForm);
+
 $('#case-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const title = $('#case-title').value.trim();
   const notes = $('#case-notes').value.trim();
+  const wasEditing = editingCaseId;
   try {
-    await api('/api/cases', { method: 'POST', body: JSON.stringify({ title, notes }) });
-    $('#case-form').reset();
-    toast(t('caseSaved'));
+    if (wasEditing) {
+      await api(`/api/cases/${wasEditing}`, { method: 'PATCH', body: JSON.stringify({ title, notes }) });
+    } else {
+      await api('/api/cases', { method: 'POST', body: JSON.stringify({ title, notes }) });
+    }
+    resetCaseForm();
+    toast(t(wasEditing ? 'caseUpdated' : 'caseSaved'));
     await loadCases();
+    loadIndicatorCases();
   } catch (error) {
-    toast(t('caseSaveFailed', { error: error.message }));
+    toast(t(wasEditing ? 'caseUpdateFailed' : 'caseSaveFailed', { error: error.message }));
   }
 });
 $('#refresh-cases').addEventListener('click', loadCases);
+
+function beginCaseEdit(caseId) {
+  const item = casesCache.find(entry => entry.id === caseId);
+  if (!item) return;
+  editingCaseId = caseId;
+  $('#case-title').value = item.title;
+  $('#case-notes').value = item.notes || '';
+  if ($('#case-submit')) $('#case-submit').textContent = t('saveCase');
+  $('#case-cancel')?.classList.remove('hidden');
+  $('#case-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('#case-title')?.focus();
+}
+
+async function toggleCaseDetails(caseId, button) {
+  const panel = document.getElementById(`case-details-${caseId}`);
+  if (!panel) return;
+  if (!panel.classList.contains('hidden')) {
+    panel.classList.add('hidden');
+    button.textContent = `${t('viewIndicators')} ▾`;
+    return;
+  }
+  panel.classList.remove('hidden');
+  button.textContent = `${t('hideIndicators')} ▴`;
+  panel.innerHTML = `<div class="empty-state">${escapeHtml(t('loadingDetails'))}</div>`;
+  try {
+    const detail = await api(`/api/cases/${caseId}`);
+    if (!detail.indicators.length) {
+      panel.innerHTML = `<div class="empty-state">${escapeHtml(t('noCaseIndicators'))}</div>`;
+      return;
+    }
+    panel.innerHTML = `<ul class="case-indicator-list">${detail.indicators.map(indicator => `
+      <li>
+        <span class="indicator-badge type-${escapeHtml(indicator.indicator_type)}">${escapeHtml(indicatorTypeLabel(indicator.indicator_type))}</span>
+        <code>${escapeHtml(indicator.value)}</code>
+        ${indicator.note ? `<span class="muted">— ${escapeHtml(indicator.note)}</span>` : ''}
+      </li>`).join('')}</ul>`;
+  } catch (error) {
+    panel.innerHTML = `<div class="empty-state">${escapeHtml(t('caseDetailFailed', { error: error.message }))}</div>`;
+  }
+}
+
+async function downloadCaseReport(caseId, format) {
+  try {
+    const response = await fetch(`/api/cases/${caseId}/report?format=${format}`);
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.detail || `Request failed (${response.status})`);
+    }
+    const content = format === 'markdown' ? await response.text() : JSON.stringify(await response.json(), null, 2);
+    downloadFile(
+      `omnitrace-case-${caseId}-report.${format === 'markdown' ? 'md' : 'json'}`,
+      content,
+      format === 'markdown' ? 'text/markdown;charset=utf-8' : 'application/json;charset=utf-8',
+    );
+  } catch (error) {
+    toast(t('reportFailed', { error: error.message }));
+  }
+}
+
+async function deleteCase(caseId) {
+  if (!window.confirm(t('deleteCaseConfirm'))) return;
+  try {
+    await api(`/api/cases/${caseId}`, { method: 'DELETE' });
+    if (editingCaseId === caseId) resetCaseForm();
+    toast(t('caseDeleted'));
+    await loadCases();
+    loadIndicatorCases();
+  } catch (error) {
+    toast(t('caseDeleteFailed', { error: error.message }));
+  }
+}
+
+$('#case-list').addEventListener('click', event => {
+  const button = event.target.closest('button[data-id]');
+  if (!button) return;
+  const caseId = Number(button.dataset.id);
+  if (button.classList.contains('case-details-btn')) toggleCaseDetails(caseId, button);
+  else if (button.classList.contains('case-edit-btn')) beginCaseEdit(caseId);
+  else if (button.classList.contains('case-report-md')) downloadCaseReport(caseId, 'markdown');
+  else if (button.classList.contains('case-report-json')) downloadCaseReport(caseId, 'json');
+  else if (button.classList.contains('case-delete-btn')) deleteCase(caseId);
+});
+
 async function loadCases() {
   const container = $('#case-list');
   try {
     const data = await api('/api/cases');
+    casesCache = data.cases || [];
     $('#case-count').textContent = data.count;
     if (!data.cases.length) {
       container.innerHTML = `<div class="empty-state">${t('noCases')}</div>`;
@@ -438,12 +551,25 @@ async function loadCases() {
     }
     container.innerHTML = data.cases.map(item => `
       <article class="case-card">
-        <h4>${escapeHtml(item.title)}</h4>
-        <time>${escapeHtml(new Date(item.created_at).toLocaleString(currentLanguage === 'tr' ? 'tr-TR' : 'en-US'))}</time>
+        <div class="case-card-head">
+          <div>
+            <h4>${escapeHtml(item.title)}</h4>
+            <time>${escapeHtml(new Date(item.created_at).toLocaleString(currentLanguage === 'tr' ? 'tr-TR' : 'en-US'))}</time>
+          </div>
+          <span class="indicator-badge">${escapeHtml(t('caseIndicatorCount', { count: item.indicator_count ?? 0 }))}</span>
+        </div>
         ${item.notes ? `<p>${escapeHtml(item.notes)}</p>` : `<p class="muted">${t('noNotes')}</p>`}
+        <div class="case-actions">
+          <button type="button" class="text-button case-details-btn" data-id="${escapeHtml(item.id)}">${escapeHtml(t('viewIndicators'))} ▾</button>
+          <button type="button" class="text-button case-edit-btn" data-id="${escapeHtml(item.id)}">${escapeHtml(t('editCase'))}</button>
+          <button type="button" class="text-button case-report-md" data-id="${escapeHtml(item.id)}">${escapeHtml(t('reportMarkdown'))}</button>
+          <button type="button" class="text-button case-report-json" data-id="${escapeHtml(item.id)}">${escapeHtml(t('reportJson'))}</button>
+          <button type="button" class="text-button danger case-delete-btn" data-id="${escapeHtml(item.id)}">${escapeHtml(t('deleteCase'))} ✕</button>
+        </div>
+        <div class="case-details hidden" id="case-details-${escapeHtml(item.id)}"></div>
       </article>`).join('');
   } catch (error) {
-    container.innerHTML = `<div class="empty-state">${t('casesLoadFailed', { error: escapeHtml(error.message) })}</div>`;
+    container.innerHTML = `<div class="empty-state">${escapeHtml(t('casesLoadFailed', { error: error.message }))}</div>`;
   }
 }
 function escapeHtml(value) {
@@ -475,7 +601,7 @@ $$('[data-intel-form]').forEach(form => form.addEventListener('submit', async ev
       if (!obj || typeof obj !== 'object') return;
       if (typeof obj.url === 'string' && obj.url.startsWith('https://')) links.push({ name: obj.name || obj.url, url: obj.url });
       for (const [key, value] of Object.entries(obj)) {
-        if (typeof value === 'string' && value.startsWith('https://') && ['rdap_url', 'certificate_search_url'].includes(key)) links.push({ name: key.replaceAll('_', ' '), url: value });
+        if (typeof value === 'string' && value.startsWith('https://') && ['rdap_url', 'certificate_search_url', 'source_url', 'cve_url'].includes(key)) links.push({ name: key.replaceAll('_', ' '), url: value });
         else if (value && typeof value === 'object') collectLinks(value);
       }
     };
@@ -581,7 +707,10 @@ $('#save-settings')?.addEventListener('click',()=>{
 let watchlistItems = [];
 
 function indicatorTypeLabel(type) {
-  const keys = { ip: 'typeIp', domain: 'typeDomain', url: 'typeUrl', email: 'typeEmail', hash: 'typeHash' };
+  const keys = {
+    ip: 'typeIp', domain: 'typeDomain', url: 'typeUrl', email: 'typeEmail', hash: 'typeHash',
+    cidr: 'typeCidr', asn: 'typeAsn', mac: 'typeMac', cve: 'typeCve',
+  };
   return t(keys[type] || 'typeUnknown');
 }
 
@@ -609,11 +738,20 @@ function renderIndicatorSummary() {
 function renderIndicators() {
   const container = $('#indicator-list');
   if (!container) return;
-  const filter = $('#indicator-filter')?.value || '';
-  const items = filter ? watchlistItems.filter(item => item.indicator_type === filter) : watchlistItems;
+  const typeFilter = $('#indicator-filter')?.value || '';
+  const caseFilter = $('#indicator-case-filter')?.value || '';
+  const search = ($('#indicator-search')?.value || '').trim().toLowerCase();
+  const hasFilter = Boolean(typeFilter || caseFilter || search);
+  const items = watchlistItems.filter(item => {
+    if (typeFilter && item.indicator_type !== typeFilter) return false;
+    if (caseFilter === 'none' && item.case_id !== null) return false;
+    if (caseFilter && caseFilter !== 'none' && String(item.case_id ?? '') !== caseFilter) return false;
+    if (search && !`${item.value} ${item.note}`.toLowerCase().includes(search)) return false;
+    return true;
+  });
   renderIndicatorSummary();
   if (!items.length) {
-    container.innerHTML = `<div class="empty-state">${escapeHtml(t('indicatorEmpty'))}</div>`;
+    container.innerHTML = `<div class="empty-state">${escapeHtml(t(hasFilter ? 'indicatorSearchEmpty' : 'indicatorEmpty'))}</div>`;
     return;
   }
   container.innerHTML = items.map(item => {
@@ -622,18 +760,48 @@ function renderIndicators() {
       ? escapeHtml(t('indicatorAttached', { case: item.case_title }))
       : escapeHtml(t('indicatorNoCaseLabel'));
     return `
-      <article class="case-card indicator-card">
+      <article class="case-card indicator-card" data-indicator-id="${escapeHtml(item.id)}">
         <div class="indicator-head">
           <h4>${escapeHtml(item.value)}</h4>
           <span class="indicator-badge type-${escapeHtml(item.indicator_type)}">${escapeHtml(type)}</span>
         </div>
         <time>${escapeHtml(new Date(item.created_at).toLocaleString(currentLanguage === 'tr' ? 'tr-TR' : 'en-US'))}</time>
-        ${item.note ? `<p>${escapeHtml(item.note)}</p>` : ''}
+        ${item.note ? `<p class="indicator-note-text">${escapeHtml(item.note)}</p>` : '<p class="indicator-note-text muted hidden"></p>'}
         <p class="muted">${caseLabel}</p>
-        <button type="button" class="text-button indicator-delete" data-id="${escapeHtml(item.id)}">${escapeHtml(t('deleteIndicator'))} ✕</button>
+        <div class="indicator-actions">
+          <button type="button" class="text-button indicator-edit" data-id="${escapeHtml(item.id)}">${escapeHtml(t('editIndicatorNote'))}</button>
+          <button type="button" class="text-button indicator-delete" data-id="${escapeHtml(item.id)}">${escapeHtml(t('deleteIndicator'))} ✕</button>
+        </div>
+        <form class="indicator-edit-form hidden" data-id="${escapeHtml(item.id)}">
+          <input type="text" maxlength="2000" value="${escapeHtml(item.note)}" aria-label="${escapeHtml(t('indicatorNote'))}">
+          <button type="submit" class="primary">${escapeHtml(t('saveNote'))}</button>
+          <button type="button" class="text-button indicator-edit-cancel">${escapeHtml(t('cancel'))}</button>
+        </form>
       </article>`;
   }).join('');
   $$('.indicator-delete').forEach(button => button.addEventListener('click', () => deleteIndicator(button.dataset.id)));
+  $$('.indicator-edit').forEach(button => button.addEventListener('click', () => {
+    const form = button.closest('.indicator-card')?.querySelector('.indicator-edit-form');
+    if (!form) return;
+    form.classList.remove('hidden');
+    form.querySelector('input')?.focus();
+  }));
+  $$('.indicator-edit-cancel').forEach(button => button.addEventListener('click', () => {
+    button.closest('.indicator-edit-form')?.classList.add('hidden');
+  }));
+  $$('.indicator-edit-form').forEach(form => form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const id = form.dataset.id;
+    const input = form.querySelector('input');
+    const note = (input?.value || '').trim();
+    try {
+      await api(`/api/indicators/${id}`, { method: 'PATCH', body: JSON.stringify({ note }) });
+      toast(t('indicatorUpdated'));
+      await loadWatchlist();
+    } catch (error) {
+      toast(t('indicatorUpdateFailed', { error: error.message }));
+    }
+  }));
 }
 
 async function loadWatchlist() {
@@ -649,21 +817,33 @@ async function loadWatchlist() {
 }
 
 async function loadIndicatorCases() {
-  const select = $('#indicator-case');
-  if (!select) return;
-  const current = select.value;
+  const formSelect = $('#indicator-case');
+  const filterSelect = $('#indicator-case-filter');
+  if (!formSelect && !filterSelect) return;
   try {
     const data = await api('/api/cases');
-    const options = [new Option(t('noCase'), '')];
-    (data.cases || []).forEach(item => options.push(new Option(item.title, String(item.id))));
-    select.replaceChildren(...options);
-    select.value = current;
+    const cases = data.cases || [];
+    if (formSelect) {
+      const current = formSelect.value;
+      const options = [new Option(t('noCase'), '')];
+      cases.forEach(item => options.push(new Option(item.title, String(item.id))));
+      formSelect.replaceChildren(...options);
+      if ([...formSelect.options].some(option => option.value === current)) formSelect.value = current;
+    }
+    if (filterSelect) {
+      const current = filterSelect.value;
+      const options = [new Option(t('allCases'), ''), new Option(t('noCaseFilter'), 'none')];
+      cases.forEach(item => options.push(new Option(item.title, String(item.id))));
+      filterSelect.replaceChildren(...options);
+      if ([...filterSelect.options].some(option => option.value === current)) filterSelect.value = current;
+    }
   } catch (_) {
     // The case list is optional context; the watchlist still works without it.
   }
 }
 
 async function deleteIndicator(id) {
+  if (!window.confirm(t('deleteIndicatorConfirm'))) return;
   try {
     await api(`/api/indicators/${id}`, { method: 'DELETE' });
     toast(t('indicatorDeleted'));
@@ -694,6 +874,8 @@ $('#indicator-form')?.addEventListener('submit', async event => {
 });
 
 $('#indicator-filter')?.addEventListener('change', renderIndicators);
+$('#indicator-case-filter')?.addEventListener('change', renderIndicators);
+$('#indicator-search')?.addEventListener('input', renderIndicators);
 $('#refresh-indicators')?.addEventListener('click', loadWatchlist);
 $('#indicator-export-json')?.addEventListener('click', () => {
   downloadFile('omnitrace-indicators.json', JSON.stringify({

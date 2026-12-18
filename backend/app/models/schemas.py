@@ -33,6 +33,25 @@ class CaseCreate(BaseModel):
     def clean_notes(cls, value: str) -> str:
         return value.strip()
 
+class CaseUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=120)
+    notes: str | None = Field(default=None, max_length=5000)
+
+    @field_validator("title")
+    @classmethod
+    def clean_title(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        value = value.strip()
+        if not value:
+            raise ValueError("Title cannot be blank.")
+        return value
+
+    @field_validator("notes")
+    @classmethod
+    def clean_notes(cls, value: str | None) -> str | None:
+        return value.strip() if value is not None else value
+
 class CaseRecord(BaseModel):
     id: int
     title: str
@@ -56,3 +75,12 @@ class IndicatorCreate(BaseModel):
     @classmethod
     def clean_note(cls, value: str) -> str:
         return value.strip()
+
+class IndicatorUpdate(BaseModel):
+    note: str | None = Field(default=None, max_length=2000)
+    case_id: int | None = Field(default=None, ge=1)
+
+    @field_validator("note")
+    @classmethod
+    def clean_note(cls, value: str | None) -> str | None:
+        return value.strip() if value is not None else value

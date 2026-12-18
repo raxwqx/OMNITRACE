@@ -1,11 +1,13 @@
 from fastapi import APIRouter, HTTPException, Query
 
-from backend.app.models.schemas import IndicatorCreate
+from backend.app.models.schemas import IndicatorCreate, IndicatorUpdate
 from backend.app.services.indicators import (
+    IndicatorConflictError,
     create_indicator,
     delete_indicator,
     indicator_summary,
     list_indicators,
+    update_indicator,
 )
 
 router = APIRouter(prefix="/api/indicators", tags=["Indicator Registry"])
@@ -27,6 +29,20 @@ def get_indicators(
 ):
     items = list_indicators(case_id=case_id, indicator_type=indicator_type, limit=limit)
     return {"indicators": items, **indicator_summary(items)}
+
+
+@router.patch("/{indicator_id}")
+def patch_indicator(indicator_id: int, payload: IndicatorUpdate):
+    changes = payload.model_dump(exclude_unset=True)
+    try:
+        result = update_indicator(indicator_id, changes)
+    except IndicatorConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="Indicator not found.")
+    return result
 
 
 @router.delete("/{indicator_id}", status_code=204)

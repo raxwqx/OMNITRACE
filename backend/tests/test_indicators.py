@@ -84,3 +84,51 @@ def test_indicator_query_limits_are_validated():
     assert client.get("/api/indicators?limit=0").status_code == 422
     assert client.get("/api/indicators?limit=501").status_code == 422
     assert client.get("/api/indicators?case_id=0").status_code == 422
+
+
+def test_watchlist_accepts_extended_indicator_types():
+    samples = {
+        "10.20.30.0/24": "cidr",
+        "AS64512": "asn",
+        "02-00-5E-10-00-01": "mac",
+        "CVE-2024-12345": "cve",
+    }
+    for value, expected in samples.items():
+        response = client.post("/api/indicators", json={"value": value})
+        assert response.status_code == 201, value
+        assert response.json()["indicator_type"] == expected
+
+
+def test_indicator_patch_note_and_case_move_with_conflict():
+    case_a = _create_case("Patch A")
+    case_b = _create_case("Patch B")
+    created = client.post("/api/indicators", json={
+        "value": "patch-target.example", "note": "old", "case_id": case_a
+    })
+    assert created.status_code == 201
+    indicator_id = created.json()["id"]
+
+    updated = client.patch(f"/api/indicators/{indicator_id}", json={
+        "note": "  new note  ", "case_id": case_b
+    })
+    assert updated.status_code == 200
+    body = updated.json()
+    assert body["note"] == "new note"
+    assert body["case_id"] == case_b
+    assert body["case_title"] == "Patch B"
+
+    duplicate = client.post("/api/indicators", json={
+        "value": "patch-target.example", "case_id": case_a
+    })
+    assert duplicate.status_code == 201
+    conflict = client.patch(f"/api/indicators/{indicator_id}", json={"case_id": case_a})
+    assert conflict.status_code == 409
+
+    detached = client.patch(f"/api/indicators/{indicator_id}", json={"case_id": None})
+    assert detached.status_code == 200
+    assert detached.json()["case_id"] is None
+    assert detached.json()["case_title"] is None
+
+    assert client.patch(f"/api/indicators/{indicator_id}", json={"case_id": 999999}).status_code == 422
+    assert client.patch(f"/api/indicators/{indicator_id}", json={}).status_code == 422
+    assert client.patch("/api/indicators/999999", json={"note": "x"}).status_code == 404
