@@ -50,8 +50,8 @@ OSINT çalışması tarayıcı sekmelerine, terminal komutlarına, metin dosyala
 
 1. **İpucunu topla** — herkese açık bir kaynaktan veya kullanıcının verdiği göstergeden.
 2. **Bağlamı incele** — odaklı ayrıştırma ve sorgu yardımcılarıyla.
-3. **Kapsamı ve notları kaydet** — araştırma defterinde.
-4. **Sonuçları dışa aktar veya yeniden kullan** — JSON, CSV veya hızlı rapor olarak.
+3. **Kapsamı ve notları kaydet** — araştırma çalışma alanında.
+4. **Sonuçları dışa aktar veya yeniden kullan** — JSON, CSV, Markdown/JSON dosya raporu veya hızlı rapor olarak.
 5. **Belirsizliği açık tut.** Bir aday, doğrulanmış bir sonuç değil; bir ipucudur.
 
 ### Tasarım ilkeleri
@@ -91,6 +91,15 @@ OSINT çalışması tarayıcı sekmelerine, terminal komutlarına, metin dosyala
 - **Genişletilmiş gösterge türleri:** CIDR aralıkları, ASN numaraları, MAC adresleri ve CVE kimliklerini yerel olarak sınıflandırın; toplu inceleme, izleme listesi, filtreler ve dışa aktarmada kullanın.
 - **İzleme listesi iyileştirmeleri:** satır içi not düzenleme, metin arama, dosya filtresi, silme onayı ve hedef dosyada yinelenen kaydı önleyen güvenli dosya taşıma (`409 Conflict`).
 - **Arayüz sağlamlaştırma:** dosya kartları bağlı gösterge sayısını ve açılabilir bağlı gösterge listesini gösterir; veritabanı ifadesi artık arka uçtan bağımsızdır.
+
+### Sürüm geçmişi
+
+| Etiket | Öne çıkanlar |
+|---|---|
+| [`v0.7.0`](https://github.com/raxwqx/OMNITRACE/releases/tag/v0.7.0) | Dosya çalışma alanı, düzenleme/silme ve JSON/Markdown raporları, alan adı RDAP, SPF/DMARC kontrolleri, CIDR/ASN/MAC/CVE göstergeleri, izleme listesinde arama/filtre/satır içi not düzenleme. |
+| [`v0.6.0`](https://github.com/raxwqx/OMNITRACE/releases/tag/v0.6.0) | Gösterge İzleme Listesi, dosya filtresi ve JSON/CSV dışa aktarma, gösterge doğrulama düzeltmeleri, CI ve güvenlik sağlamlaştırması. |
+
+Tüm değişiklikler için [`CHANGELOG.md`](CHANGELOG.md) dosyasına bakın.
 
 ### Analist Laboratuvarı: 10 yerel araç
 
@@ -361,7 +370,7 @@ Veya sanal ortamı etkinleştirip çalıştırın:
 python -m pytest -q
 ```
 
-Test paketi geçici bir SQLite veritabanı kullanır ve uygun yerlerde dış RDAP/Sertifika Şeffaflığı yanıtlarını taklit eder. Canlı OSINT sağlayıcı erişimi gerektirmez. Node.js varsa JavaScript sözdizimi kontrolleri de çalıştırılır.
+Test paketi geçici bir SQLite veritabanı kullanır ve uygun yerlerde dış RDAP/Sertifika Şeffaflığı yanıtlarını taklit eder. Canlı OSINT sağlayıcı erişimi gerektirmez. Node.js varsa JavaScript sözdizimi kontrolleri de çalıştırılır. GitHub Actions aynı kontrolleri her push ve pull request için Python 3.11, 3.12 ve 3.13 üzerinde çalıştırır.
 
 ## 📁 Proje yapısı
 
@@ -420,10 +429,7 @@ OMNITRACE bir araştırma başlangıcıdır, **henüz sertleştirilmiş çok kul
 - **Ayrıştırılmış ≠ güvenli.** Sözdizimsel olarak geçerli bir göstergenin otomatik güvenlik hükmü yoktur.
 - **İlişkilendirme ≠ kimlik.** Benzer kullanıcı adları veya ortak altyapı, iki varlığın aynı kişi olduğunu kanıtlamaz.
 - **Analist araçları ≠ doğruluk kaynağı.** Karar vermeden önce çıktıları inceleyin ve doğrulayın.
-
-### Gösterge İzleme Listesi verisi
-
-İzleme listesi yalnızca sizin girdiğiniz değerleri ve notları yerel veritabanında saklar. Kaydetmek, bir göstergenin kötü niyetli veya doğru olduğu anlamına gelmez. Dışa aktarılan JSON/CSV dosyaları araştırma verisi içerebilir; paylaşmadan önce gözden geçirin.
+- **İzleme listesi ≠ tehdit hükmü.** İzleme listesi yalnızca sizin girdiğiniz değerleri ve notları yerel veritabanında saklar. Kaydetmek, bir göstergenin kötü niyetli veya doğru olduğu anlamına gelmez. Dışa aktarılan JSON/CSV dosyaları araştırma verisi içerebilir; paylaşmadan önce gözden geçirin.
 
 ## 🗺️ Yol haritası
 
